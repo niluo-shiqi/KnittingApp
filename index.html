@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>图片转编织图解</title>
+<meta name="claude:search" content="一步一步把照片或图画变成编织配色图解和完整文字图解的工具。选图片、选部分和颜色、设定针数，再把图案放到围巾、手套或袜子上，得到可打印的图解。字大、按钮大，简单好用。">
+<style>
+:root{--bg:#ffffff;--ink:#22181f;--soft:#5b4d57;--plum:#5a2a52;--onplum:#ffffff;--panel:#f4eee8;--line:#d8cdc3;--gold:#f2b134;--warn:#8a3b00;--ok:#1f6b3a;font-size:19px}
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1419);--ink:light-dark(#22181f,#f4edf1);--soft:light-dark(#5b4d57,#cdbfc8);--plum:light-dark(#5a2a52,#e6b6da);--onplum:light-dark(#ffffff,#25101f);--panel:light-dark(#f4eee8,#281f27);--line:light-dark(#d8cdc3,#4a3c4a);--warn:light-dark(#8a3b00,#ffb37a);--ok:light-dark(#1f6b3a,#8fdcaa)}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:inherit;font-weight:700;line-height:1.25;margin:0 0 .4em}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--plum);color:var(--onplum);padding:14px 18px}
+.hin{max-width:1100px;margin:auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(1.5rem,4vw,2.2rem);margin:0}
+.hctl{display:flex;gap:8px;flex-wrap:wrap}
+.hctl button{background:transparent;border:2px solid currentColor;border-radius:10px;padding:6px 12px;min-height:48px;cursor:pointer}
+.hctl button[aria-pressed=true]{background:var(--onplum);color:var(--plum)}
+nav.steps{background:var(--panel);border-bottom:2px solid var(--line)}
+nav.steps ol{max-width:1100px;margin:auto;padding:10px 12px;list-style:none;display:flex;gap:6px;overflow-x:auto}
+nav.steps li{flex:1 0 auto}
+nav.steps button{width:100%;border:0;background:transparent;padding:8px 10px;border-radius:10px;cursor:pointer;min-height:48px;text-align:left;color:var(--soft)}
+nav.steps button b{display:inline-grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;border:2px solid currentColor;margin-right:6px}
+nav.steps button.cur{background:var(--plum);color:var(--onplum)}
+nav.steps button.done{color:var(--ink)}
+nav.steps button:disabled{cursor:default;opacity:.55}
+main{max-width:1100px;margin:auto;padding:22px 16px 140px}
+.step{display:none}.step.on{display:block}
+.lead{font-size:1.15rem;max-width:60ch;margin:0 0 18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:10px 20px;border-radius:14px;border:2px solid var(--plum);background:var(--bg);color:var(--plum);font-weight:700;cursor:pointer;font-size:1.05rem;text-align:center}
+.btn.pri{background:var(--plum);color:var(--onplum)}
+.btn.big{font-size:1.25rem;min-height:68px;padding:12px 28px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sq{width:60px;padding:0;font-size:1.6rem}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.panel{background:var(--panel);border-radius:18px;padding:18px;margin:0 0 18px}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
+.msg{font-weight:700;color:var(--warn)}.good{color:var(--ok);font-weight:700}
+.ask{border:3px solid var(--gold);border-radius:18px;padding:16px 18px;margin:0 0 16px;background:var(--panel)}
+.ask p{margin:0 0 12px;font-size:1.15rem}
+canvas{display:block;max-width:100%;touch-action:none}
+.cvbox{background:var(--panel);border-radius:18px;padding:12px;display:flex;justify-content:center}
+details.help{margin:14px 0;font-size:.95rem}details.help summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+footer.nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:2px solid var(--line);padding:12px 16px;z-index:5}
+.fin{max-width:1100px;margin:auto;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.fin .note{flex:1;text-align:center;color:var(--warn);font-weight:700}
+label.chk{display:flex;gap:12px;align-items:center;cursor:pointer;min-height:48px}
+label.chk input{width:28px;height:28px;accent-color:var(--plum)}
+select,input[type=number]{min-height:52px;border:2px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--bg);font-size:1rem;max-width:100%}
+input[type=range]{width:100%;height:44px;accent-color:var(--plum)}
+.num{font-size:1.5rem;font-weight:700;min-width:3.2em;text-align:center}
+</style>
+<header><div class="hin">
+<h1>图片转编织图解</h1>
+<div class="hctl" role="group" aria-label="显示设置">
+<button id="tsz" title="放大文字">字号：标准</button>
+<button id="unitCm" aria-pressed="true">厘米</button><button id="unitIn" aria-pressed="false">英寸</button>
+</div></div></header>
+<nav class="steps" aria-label="步骤"><ol id="stepbar"></ol></nav>
+<main>
+<div id="resume" class="ask" hidden><p>欢迎回来！要继续上次没做完的设计吗？</p><div class="row"><button class="btn pri" id="resYes">好的，继续</button><button class="btn" id="resNo">不用，重新开始</button></div></div>
+
+<style>
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:4px dashed var(--plum);border-radius:22px;padding:42px 18px;text-align:center;cursor:pointer;background:var(--panel)}
+.drop.over{background:#fbe3b0;color:#22181f}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop .big{font-size:1.5rem;font-weight:700;color:var(--plum)}
+.samples{display:flex;flex-wrap:wrap;gap:14px}
+.samples button{border:3px solid var(--line);border-radius:16px;background:var(--bg);padding:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700;min-width:120px}
+.samples canvas{width:96px;height:96px;border-radius:8px}
+#photoPrev img{max-width:min(100%,420px);border-radius:14px;border:3px solid var(--line)}
+</style>
+<section class="step" id="s0">
+<h2>1. 选择一张图片</h2>
+<p class="lead">从电脑或手机里选一张照片或图画。颜色少、色块清楚的图片效果最好，比如一朵花、一只小动物、一颗爱心，或者孩子画的画。</p>
+<label class="drop" id="drop"><input type="file" id="file" accept="image/*"><span class="big">点这里选择图片</span><span>或者把图片拖到这个框里</span></label>
+<p id="photoMsg" class="msg" role="status"></p>
+<h3 style="margin-top:24px">或者试试我们准备的图片</h3>
+<div class="samples" id="samples"></div>
+<div id="photoPrev" style="margin-top:20px"></div>
+</section>
+
+<section class="step" id="s1">
+<h2>2. 选择要织的部分</h2>
+<div class="ask" id="areaAsk"><p id="areaQ">我们在图片中看起来最主要的部分周围画了一个黄色框。这是您想织的部分吗？</p>
+<div class="row"><button class="btn pri" id="areaYes">对，就是这部分</button><button class="btn" id="areaAll">用整张图片</button><button class="btn" id="areaAuto">帮我重新找主要部分</button></div></div>
+<p>想调整的话，可以拖动黄色框来移动它，或者拖动框角上的圆点来放大、缩小。也可以在框外任意位置拖动，画一个新框。</p>
+<div class="cvbox"><canvas id="areaCv" aria-label="您的图片，黄色框表示要织的部分"></canvas></div>
+</section>
+
+<style>
+.pal{display:grid;gap:12px}
+.pc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px}
+.sw{position:relative;width:64px;height:64px;border-radius:12px;border:3px solid var(--line);cursor:pointer;grid-row:span 2}
+.sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.pc .nm{font-weight:700;font-size:1.1rem}
+.pc .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pc.isbg{opacity:.8;border-style:dashed}
+.mini{min-height:44px;padding:6px 12px;font-size:.95rem}
+.prevs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.prevs figure{margin:0}.prevs figcaption{font-weight:700;margin-bottom:6px}
+</style>
+<section class="step" id="s2">
+<h2>3. 颜色</h2>
+<div class="ask"><p id="colQ">我们找出了图片里的主要颜色。其中有没有<b>背景</b>——也就是您不想织出来的部分？在它下面勾选"不织（背景）"，这部分就会改用主色线来织。</p></div>
+<div class="two">
+<div>
+<div class="prevs"><figure><figcaption>原图</figcaption><div class="cvbox"><canvas id="cropCv"></canvas></div></figure>
+<figure><figcaption>织成针目后</figcaption><div class="cvbox"><canvas id="colCv"></canvas></div></figure></div>
+<div class="panel" style="margin-top:16px">
+<h3>用几种颜色的线？</h3>
+<div class="row"><button class="btn sq" id="kMinus" aria-label="减少颜色">−</button><span class="num" id="kNum">4</span><button class="btn sq" id="kPlus" aria-label="增加颜色">+</button><button class="btn" id="kAuto">让程序帮我选</button></div>
+<p style="margin:10px 0 0">颜色越少越好织。大多数人用 2 到 4 种颜色。</p>
+<label class="chk" style="margin-top:8px"><input type="checkbox" id="smooth" checked> 清除零星的小色点</label>
+</div>
+</div>
+<div>
+<div class="panel"><h3>主色线（织物本身的颜色）</h3>
+<div class="pc" style="grid-template-columns:auto minmax(0,1fr)"><label class="sw" id="mcSw" title="更换主色"><input type="color" id="mcIn"></label><div><div class="nm" id="mcName">主色</div><div>点方块，选择您的毛线颜色。</div></div></div></div>
+<h3>图案里的颜色</h3>
+<p style="margin-top:0">点色块，可以把它换成您手上毛线的颜色。</p>
+<div class="pal" id="palList"></div>
+<p id="colMsg" class="msg" role="status"></p>
+</div></div>
+</section>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.tool{display:flex;align-items:center;gap:8px;border:3px solid var(--line);border-radius:12px;background:var(--bg);padding:6px 12px 6px 6px;min-height:52px;cursor:pointer;font-weight:700}
+.tool i{width:36px;height:36px;border-radius:8px;border:2px solid var(--line);display:block}
+.tool[aria-pressed=true]{border-color:var(--plum);box-shadow:0 0 0 3px var(--gold)}
+.sizeline{font-size:1.15rem;font-weight:700}
+</style>
+<section class="step" id="s3">
+<h2>4. 大小和修改</h2>
+<p class="lead">选择图案横向有多少针。针数越多，细节越清楚，但图案也越大。您也可以手动修改任何一针。</p>
+<div class="two">
+<div>
+<div class="cvbox"><canvas id="edCv" aria-label="可以涂改的针目图"></canvas></div>
+<div class="panel" style="margin-top:14px"><h3>修改针目</h3>
+<p style="margin-top:0">先选一种颜色，再在上面的图上点按或拖动。</p>
+<div class="tools" id="brushes"></div>
+<div class="row" style="margin-top:12px"><span style="font-weight:700">涂色方式：</span>
+<button class="tool" id="toolPaint" aria-pressed="true">一次一针</button><button class="tool" id="toolFill" aria-pressed="false">填满一整块</button></div>
+<div class="row" style="margin-top:12px"><button class="btn" id="undo">↶ 撤销</button><button class="btn" id="undoAll">撤销我所有的修改</button></div>
+</div>
+</div>
+<div>
+<div class="panel"><h3>横向针数</h3>
+<div class="row"><button class="btn sq" id="wMinus" aria-label="减少针数">−</button><span class="num" id="wNum">40</span><button class="btn sq" id="wPlus" aria-label="增加针数">+</button></div>
+<input type="range" id="wRange" min="8" max="150" aria-label="横向针数">
+<h3 style="margin-top:12px">纵向行数</h3>
+<div class="row"><button class="btn sq" id="hMinus" aria-label="减少行数">−</button><span class="num" id="hNum">40</span><button class="btn sq" id="hPlus" aria-label="增加行数">+</button></div>
+<label class="chk"><input type="checkbox" id="lock" checked> 保持图片比例（行数自动调整）</label>
+</div>
+<div class="panel"><h3>毛线粗细</h3>
+<select id="yarn1" class="yarnSel" aria-label="毛线粗细"></select>
+<div class="custom" hidden style="margin-top:10px"><div class="row"><label>10 厘米（4 英寸）内的针数 <input type="number" class="cst" min="6" max="60" step="1"></label><label>10 厘米（4 英寸）内的行数 <input type="number" class="crow" min="8" max="80" step="1"></label></div></div>
+<p class="sizeline" id="sizeLine"></p>
+<p style="margin:0">织出来的针目宽度比高度大，所以同样的形状，图解的行数会比针数多。</p>
+</div>
+</div></div>
+</section>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.card{border:3px solid var(--line);border-radius:20px;background:var(--bg);padding:16px;cursor:pointer;text-align:center;font-size:1.25rem;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:8px}
+.card svg{width:110px;height:110px}
+.card[aria-pressed=true]{border-color:var(--plum);box-shadow:0 0 0 4px var(--gold);background:var(--panel)}
+.card small{font-weight:400;font-size:.95rem;color:var(--soft)}
+.opts{display:flex;flex-wrap:wrap;gap:10px}
+.opt{border:3px solid var(--line);border-radius:14px;background:var(--bg);padding:10px 16px;cursor:pointer;min-height:56px;text-align:left}
+.opt[aria-pressed=true]{border-color:var(--plum);box-shadow:0 0 0 3px var(--gold);background:var(--panel)}
+.opt b{display:block}
+</style>
+<section class="step" id="s4">
+<h2>5. 您想织什么？</h2>
+<div class="cards" id="projCards"></div>
+<div id="projOpts" style="margin-top:22px"></div>
+<div class="panel" style="margin-top:18px"><h3>毛线粗细</h3>
+<select id="yarn2" class="yarnSel" aria-label="毛线粗细"></select>
+<div class="custom" hidden style="margin-top:10px"><div class="row"><label>10 厘米（4 英寸）内的针数 <input type="number" class="cst" min="6" max="60" step="1"></label><label>10 厘米（4 英寸）内的行数 <input type="number" class="crow" min="8" max="80" step="1"></label></div></div>
+<p id="yarnHint" style="margin-bottom:0"></p></div>
+</section>
+
+<style>
+.pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:start}
+.pad .btn{width:64px;padding:0;font-size:1.5rem}
+</style>
+<section class="step" id="s5">
+<h2>6. 摆放图案</h2>
+<p class="lead" id="placeLead"></p>
+<div class="two">
+<div><div class="cvbox" style="gap:14px;align-items:flex-start"><canvas id="placeCv" aria-label="带有图案的织物示意图"></canvas><canvas id="thumbCv" hidden aria-label="整条围巾"></canvas></div>
+<p id="placeCap" style="text-align:center;margin:8px 0 0"></p></div>
+<div>
+<div class="panel"><h3>移动图案</h3>
+<div class="pad"><span></span><button class="btn" id="mU" aria-label="上移">▲</button><span></span><button class="btn" id="mL" aria-label="左移">◀</button><button class="btn" id="mC" aria-label="居中" style="font-size:.95rem">居中</button><button class="btn" id="mR" aria-label="右移">▶</button><span></span><button class="btn" id="mD" aria-label="下移">▼</button><span></span></div></div>
+<div class="panel"><h3>图案大小</h3>
+<div class="row"><button class="btn sq" id="pMinus" aria-label="缩小图案">−</button><span class="num" id="pNum">40</span><button class="btn sq" id="pPlus" aria-label="放大图案">+</button><span>针（横向）</span></div>
+<p id="pInfo" style="margin-bottom:0"></p>
+<p id="fitMsg" class="msg" role="status"></p><button class="btn pri" id="fitBtn" hidden>帮我调整到合适大小</button>
+</div>
+<div class="panel" id="scarfOpts" hidden><label class="chk"><input type="checkbox" id="both"> 在围巾<b>两端</b>都织上图案</label><p style="margin:4px 0 0">另一端的图案是特意倒着织的，这样围巾挂在脖子上时，两端的图案看起来都是正的。</p></div>
+</div></div>
+</section>
+
+<style>
+.pat{max-width:860px}
+.pat h3{font-size:1.5rem;margin-top:1.3em;border-bottom:3px solid var(--line);padding-bottom:6px}
+.pat h4{font-size:1.15rem;margin:1em 0 .3em}
+.pat p,.pat li{max-width:70ch}
+.pat ol,.pat ul{padding-left:1.4em}
+.pat li{margin:.35em 0}
+.pat .chart{background:#fff;border:2px solid var(--line);border-radius:10px;padding:8px;margin:10px 0;overflow-x:auto}
+.pat .chart img{display:block;max-width:100%}
+.pat .rows li{font-family:inherit}
+@media print{header,nav.steps,footer.nav,#resume,#s6>.panel,#s6>.row,#s6>p{display:none!important}main{padding:0}.pat .chart{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.pat .tip{background:var(--panel);border-left:6px solid var(--gold);padding:10px 14px;border-radius:8px}
+.key{display:flex;flex-wrap:wrap;gap:10px 22px;list-style:none;padding:0!important}
+.key li{display:flex;align-items:center;gap:10px}
+.key i{width:34px;height:34px;border:2px solid #888;border-radius:6px;display:grid;place-items:center;font-style:normal;font-size:1.1rem}
+.meth{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.meth .opt b{font-size:1.1rem}.badge{display:inline-block;background:var(--gold);color:#2a1a00;border-radius:999px;padding:1px 10px;font-size:.85rem;font-weight:700;margin-left:6px}
+</style>
+<section class="step" id="s6">
+<h2>7. 您的编织图解</h2>
+<div class="panel"><h3>您想用哪种方法加上颜色？</h3><div class="meth" id="methods"></div></div>
+<div class="row" style="margin:0 0 10px"><button class="btn pri big" id="printPat" hidden>打印图解</button><button class="btn pri big" id="savePat">保存图解（可打印）</button><button class="btn" id="saveChart">保存图解图片</button><button class="btn" id="copyPat">复制图解文字</button></div>
+<p id="saveMsg" role="status" style="font-weight:700"></p>
+<p style="margin-top:0">"保存图解"会保存一个文件，用浏览器打开就能打印，字体大，还有彩色图解。</p>
+<article class="pat" id="pattern"></article>
+<div class="row" style="margin-top:30px"><button class="btn" id="startOver">开始新的设计</button></div>
+</section>
+</main>
+<footer class="nav"><div class="fin"><button class="btn big" id="back">◀ 上一步</button><span class="note" id="navNote" role="status"></span><button class="btn pri big" id="next">下一步 ▶</button></div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,w);c.height=Math.max(1,h);return c};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
+const strip=s=>String(s).replace(/<br>/g,'\n  ').replace(/<[^>]+>/g,'');
+const after=n=>n===0?'从第 1 针就开始':`先织 ${n} 针，然后开始`;
+const more=n=>n===1?'once more':`${n} more times`;
+const times=n=>n===1?'once':n===2?'twice':n+' times';
+const MCV=255, LET='ABCDEFGHIJ', SYM=['●','✕','▲','■','◆','○','★','♥','✚','▼'];
+
+const YARNS={
+ fingering:{n:'袜子线 Fingering（细）',st:32,row:44,needle:'2.25 mm（美制 US 1）'},
+ sport:{n:'运动线 Sport（较细）',st:26,row:34,needle:'3.25 mm（美制 US 3）'},
+ dk:{n:'中细线 DK（中等偏细）',st:22,row:30,needle:'4 mm（美制 US 6）'},
+ worsted:{n:'中粗线 Worsted / Aran（最常用）',st:20,row:26,needle:'4.5 mm（美制 US 7）'},
+ bulky:{n:'粗线 Bulky / Chunky（粗）',st:14,row:20,needle:'6.5 mm（美制 US 10.5）'},
+ custom:{n:'我知道自己的密度',s:'您选用的毛线',st:20,row:26,needle:'能织出这个密度的'}};
+const SCARF_W={narrow:{n:'窄',v:6},standard:{n:'标准',v:8},wide:{n:'宽',v:10}};
+const SCARF_L={short:{n:'短',v:50},standard:{n:'标准',v:60},long:{n:'长',v:70}};
+const MITT={
+ cs:{n:'儿童 2–4 岁',circ:5.5,len:4.75,cuff:1.5,at:.5,th:1.25},
+ cl:{n:'儿童 6–10 岁',circ:6.5,len:5.75,cuff:2,at:.75,th:1.5},
+ s:{n:'成人 小号',circ:7,len:6.5,cuff:2.5,at:1.25,th:2},
+ m:{n:'成人 中号',circ:8,len:7.25,cuff:2.5,at:1.5,th:2.25},
+ l:{n:'成人 大号',circ:9,len:7.75,cuff:3,at:1.75,th:2.5}};
+const SOCK={
+ c:{n:'儿童（鞋码 28–33）',circ:6,foot:7,leg:4.5,cuff:.75},
+ ws:{n:'女士 小号（鞋码 35–37）',circ:7.5,foot:9,leg:6,cuff:1},
+ wm:{n:'女士 中号（鞋码 38–40）',circ:8,foot:9.75,leg:6.5,cuff:1},
+ mm:{n:'男士 中号（鞋码 41–43）',circ:9,foot:10.5,leg:7,cuff:1},
+ ml:{n:'男士 大号（鞋码 44–46）',circ:9.5,foot:11.25,leg:7,cuff:1}};
+const NAMES=[['白色',255,255,255],['米白色',240,232,212],['浅灰色',190,190,190],['灰色',128,128,128],['炭灰色',60,60,64],['黑色',20,20,20],['红色',200,30,40],['深红色',120,20,30],['粉色',240,150,180],['玫红色',220,50,130],['橙色',240,130,30],['桃色',250,190,150],['黄色',250,215,40],['金黄色',210,165,40],['芥末黄',190,150,40],['浅绿色',150,210,120],['绿色',50,150,60],['深绿色',25,80,40],['橄榄绿',110,120,50],['青色',20,130,130],['浅蓝色',150,200,240],['天蓝色',80,160,230],['蓝色',40,80,200],['藏青色',25,35,90],['紫色',110,50,150],['淡紫色',190,160,220],['棕色',110,70,40],['驼色',200,160,110],['米色',220,200,170],['梅紫色',90,40,80]];
+
+const DEF={step:0,crop:null,pal:[],smooth:true,w:40,h:40,lock:true,yarn:'worsted',yarnSet:false,cst:20,crow:26,mc:'#efe8dc',mcSet:false,project:null,scarfW:'standard',scarfL:'standard',mitt:'m',sock:'wm',foot:null,both:true,place:null,method:null,units:'cm',scale:0,edits:[],tool:'paint',brush:MCV,maxStep:0,anKey:''};
+let S=JSON.parse(JSON.stringify(DEF));
+let src=null,srcData=null,labels=null,labW=0,labH=0,chart=new Uint8Array(0),srcURL='';
+
+/* ---------- color helpers ---------- */
+function toLab(r,g,b){r/=255;g/=255;b/=255;const f=c=>c>0.04045?((c+0.055)/1.055)**2.4:c/12.92;r=f(r);g=f(g);b=f(b);
+ let x=(r*0.4124+g*0.3576+b*0.1805)/0.95047,y=r*0.2126+g*0.7152+b*0.0722,z=(r*0.0193+g*0.1192+b*0.9505)/1.08883;
+ const h=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116;x=h(x);y=h(y);z=h(z);return [116*y-16,500*(x-y),200*(y-z)]}
+const hex2=(r,g,b)=>'#'+[r,g,b].map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('');
+const rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function shade(h,a){const c=rgbOf(h);return hex2(...c.map(v=>a<0?v*(1+a):v+(255-v)*a))}
+function lum(h){const c=rgbOf(h);return (0.299*c[0]+0.587*c[1]+0.114*c[2])/255}
+function cname(h){const c=rgbOf(h),L=toLab(...c);let best='',bd=1e9;for(const n of NAMES){const l=toLab(n[1],n[2],n[3]);const d=(l[0]-L[0])**2+(l[1]-L[1])**2+(l[2]-L[2])**2;if(d<bd){bd=d;best=n[0]}}return best}
+const colOf=v=>v===MCV?S.mc:(S.pal[v]?S.pal[v].hex:'#ff00ff');
+
+/* ---------- units, gauge ---------- */
+function gauge(){const y=YARNS[S.yarn];return S.yarn==='custom'?{st:S.cst/4,row:S.crow/4}:{st:y.st/4,row:y.row/4}}
+const r1=v=>Math.round(v*10)/10, r0=v=>Math.round(v);
+function L(inch){return S.units==='in'?`${r1(inch)} 英寸（${r0(inch*2.54)} 厘米）`:`${r0(inch*2.54)} 厘米（${r1(inch)} 英寸）`}
+function Ls(inch){return S.units==='in'?`${r1(inch)} 英寸`:`${r0(inch*2.54)} 厘米`}
+const odd=n=>n%2?n:n+1, even=n=>n%2?n+1:n, r4=n=>Math.max(4,Math.round(n/4)*4);
+
+/* ---------- storage ---------- */
+let saveT=0;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('knitPicS',JSON.stringify(S));if(srcURL)localStorage.setItem('knitPicImg',srcURL)}catch(e){}},400)}
+
+/* ---------- source image ---------- */
+function setSource(cnv){
+ const m=800,s=Math.min(1,m/Math.max(cnv.width,cnv.height));
+ src=mk(Math.round(cnv.width*s),Math.round(cnv.height*s));const x=src.getContext('2d',{willReadFrequently:true});
+ x.fillStyle='#fff';x.fillRect(0,0,src.width,src.height);x.drawImage(cnv,0,0,src.width,src.height);
+ srcData=x.getImageData(0,0,src.width,src.height).data;
+ try{srcURL=src.toDataURL('image/jpeg',0.85)}catch(e){srcURL=''}
+}
+function newPicture(cnv){
+ setSource(cnv);
+ Object.assign(S,{crop:autoBox(),pal:[],edits:[],place:null,method:null,anKey:'',maxStep:1,mcSet:false});
+ $('#photoPrev').innerHTML=`<p class="good">图片准备好了！点下方的<b>下一步</b>继续。</p><img alt="您的图片" src="${src.toDataURL('image/jpeg',0.8)}">`;
+ save();renderNav();
+}
+function loadFile(f){
+ $('#photoMsg').textContent='';
+ if(!f)return;
+ if(!/^image\//.test(f.type)&&!/\.(jpe?g|png|gif|webp|bmp)$/i.test(f.name)){$('#photoMsg').textContent='这个文件不是图片，请选择照片或图片文件。';return}
+ const u=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{const c=mk(im.naturalWidth,im.naturalHeight);c.getContext('2d').drawImage(im,0,0);URL.revokeObjectURL(u);newPicture(c)};
+ im.onerror=()=>{URL.revokeObjectURL(u);$('#photoMsg').textContent='抱歉，这张图片在这里打不开。iPhone 拍的照片（HEIC 格式）有时打不开——可以先给照片截个图，再选择截图。'};
+ im.src=u;
+}
+function sample(kind){
+ const c=mk(400,400),x=c.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,400,400);
+ if(kind==='heart'){x.fillStyle='#d62839';x.beginPath();x.moveTo(200,345);x.bezierCurveTo(30,230,70,50,200,135);x.bezierCurveTo(330,50,370,230,200,345);x.fill()}
+ if(kind==='flower'){x.fillStyle='#2f8f46';x.fillRect(192,190,16,190);x.beginPath();x.ellipse(250,300,48,18,-0.5,0,7);x.fill();
+  x.fillStyle='#e85d9b';for(let i=0;i<6;i++){const a=i*Math.PI/3;x.beginPath();x.arc(200+Math.cos(a)*62,160+Math.sin(a)*62,44,0,7);x.fill()}
+  x.fillStyle='#ffc93c';x.beginPath();x.arc(200,160,42,0,7);x.fill()}
+ if(kind==='star'){x.fillStyle='#1d3557';x.fillRect(0,0,400,400);x.fillStyle='#ffd166';x.beginPath();
+  for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?68:165;x.lineTo(200+Math.cos(a)*r,212+Math.sin(a)*r)}x.fill()}
+ if(kind==='boat'){x.fillStyle='#bfe3f5';x.fillRect(0,0,400,400);x.fillStyle='#2a6fb0';x.fillRect(0,300,400,100);
+  x.fillStyle='#ffffff';x.beginPath();x.moveTo(205,60);x.lineTo(205,260);x.lineTo(320,260);x.fill();x.beginPath();x.moveTo(190,90);x.lineTo(190,260);x.lineTo(100,260);x.fill();
+  x.fillStyle='#8b4a24';x.beginPath();x.moveTo(80,275);x.lineTo(330,275);x.lineTo(290,320);x.lineTo(115,320);x.fill()}
+ return c;
+}
+
+/* ---------- auto subject box ---------- */
+function pxLab(i){return toLab(srcData[i],srcData[i+1],srcData[i+2])}
+function autoBox(){
+ const W=src.width,H=src.height,bs=[];
+ for(let x=0;x<W;x+=3){bs.push(pxLab((x)*4),pxLab(((H-1)*W+x)*4))}
+ for(let y=0;y<H;y+=3){bs.push(pxLab((y*W)*4),pxLab((y*W+W-1)*4))}
+ const med=[0,1,2].map(k=>{const a=bs.map(v=>v[k]).sort((p,q)=>p-q);return a[a.length>>1]});
+ let x0=W,y0=H,x1=-1,y1=-1,n=0,t=0;
+ for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){t++;const l=pxLab((y*W+x)*4);const d=Math.hypot(l[0]-med[0],l[1]-med[1],l[2]-med[2]);if(d>20){n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+ const whole={x:0,y:0,w:W,h:H};
+ if(n<t*0.01||x1<0)return whole;
+ const pw=(x1-x0)*0.05+4,ph=(y1-y0)*0.05+4;
+ const b={x:Math.max(0,Math.floor(x0-pw)),y:Math.max(0,Math.floor(y0-ph))};b.w=Math.min(W,Math.ceil(x1+pw))-b.x;b.h=Math.min(H,Math.ceil(y1+ph))-b.y;
+ if(b.w*b.h>W*H*0.92)return whole;return b;
+}
+
+/* ---------- k-means colors ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function samplePts(){
+ const c=S.crop,step=Math.max(1,Math.floor(Math.sqrt(c.w*c.h/12000))),P=[],R=[];
+ for(let y=c.y;y<c.y+c.h;y+=step)for(let x=c.x;x<c.x+c.w;x+=step){const i=(y*src.width+x)*4;P.push(...pxLab(i));R.push(srcData[i],srcData[i+1],srcData[i+2])}
+ return {P:Float32Array.from(P),R,n:P.length/3};
+}
+function kmeans(D,k){
+ const {P,n}=D,rand=rng(7+k),C=new Float32Array(k*3),A=new Uint8Array(n);
+ let f=Math.floor(rand()*n);C.set(P.subarray(f*3,f*3+3),0);const dd=new Float32Array(n).fill(1e12);
+ for(let c=1;c<k;c++){let s=0;for(let i=0;i<n;i++){const d=(P[i*3]-C[(c-1)*3])**2+(P[i*3+1]-C[(c-1)*3+1])**2+(P[i*3+2]-C[(c-1)*3+2])**2;if(d<dd[i])dd[i]=d;s+=dd[i]}
+  let r=rand()*s,j=0;for(;j<n-1;j++){r-=dd[j];if(r<=0)break}C.set(P.subarray(j*3,j*3+3),c*3)}
+ let sse=0;
+ for(let it=0;it<14;it++){
+  sse=0;const sum=new Float64Array(k*3),cnt=new Uint32Array(k);
+  for(let i=0;i<n;i++){let b=0,bd=1e12;for(let c=0;c<k;c++){const d=(P[i*3]-C[c*3])**2+(P[i*3+1]-C[c*3+1])**2+(P[i*3+2]-C[c*3+2])**2;if(d<bd){bd=d;b=c}}A[i]=b;sse+=bd;cnt[b]++;sum[b*3]+=P[i*3];sum[b*3+1]+=P[i*3+1];sum[b*3+2]+=P[i*3+2]}
+  for(let c=0;c<k;c++)if(cnt[c]){C[c*3]=sum[c*3]/cnt[c];C[c*3+1]=sum[c*3+1]/cnt[c];C[c*3+2]=sum[c*3+2]/cnt[c]}
+ }
+ const cnt=new Uint32Array(k),rg=new Float64Array(k*3);
+ for(let i=0;i<n;i++){const a=A[i];cnt[a]++;rg[a*3]+=D.R[i*3];rg[a*3+1]+=D.R[i*3+1];rg[a*3+2]+=D.R[i*3+2]}
+ const cl=[];for(let c=0;c<k;c++)if(cnt[c])cl.push({lab:[C[c*3],C[c*3+1],C[c*3+2]],hex:hex2(rg[c*3]/cnt[c],rg[c*3+1]/cnt[c],rg[c*3+2]/cnt[c]),n:cnt[c]});
+ return {cl,sse};
+}
+function setPal(cl,n){
+ cl=cl.filter(c=>c.n>=n*0.006).sort((a,b)=>b.n-a.n);
+ S.pal=cl.map(c=>({lab:c.lab,hex:c.hex,bg:false}));S.edits=[];
+ computeLabels();detectBg();
+}
+function autoColors(){
+ const D=samplePts(),res=[];
+ for(let k=1;k<=7;k++)res[k]=kmeans(D,k);
+ let k=2;const s1=res[1].sse||1;
+ while(k<6){if(res[k].sse<s1*0.035||res[k].sse-res[k+1].sse<s1*0.025)break;k++}
+ setPal(res[k].cl,D.n);
+}
+function setK(k){const D=samplePts();setPal(kmeans(D,k).cl,D.n)}
+function computeLabels(){
+ const c=S.crop;labW=c.w;labH=c.h;labels=new Uint8Array(labW*labH);const pl=S.pal.map(p=>p.lab);
+ const cache=new Map();
+ for(let y=0;y<labH;y++)for(let x=0;x<labW;x++){const i=((y+c.y)*src.width+x+c.x)*4,key=(srcData[i]<<16)|(srcData[i+1]<<8)|srcData[i+2];
+  let b=cache.get(key);if(b===undefined){const l=toLab(srcData[i],srcData[i+1],srcData[i+2]);let bd=1e12;b=0;pl.forEach((p,j)=>{const d=(p[0]-l[0])**2+(p[1]-l[1])**2+(p[2]-l[2])**2;if(d<bd){bd=d;b=j}});cache.set(key,b)}
+  labels[y*labW+x]=b}
+}
+function detectBg(){
+ const cnt=new Array(S.pal.length).fill(0);let t=0;
+ for(let x=0;x<labW;x++){cnt[labels[x]]++;cnt[labels[(labH-1)*labW+x]]++;t+=2}
+ for(let y=0;y<labH;y++){cnt[labels[y*labW]]++;cnt[labels[y*labW+labW-1]]++;t+=2}
+ let b=0;cnt.forEach((v,i)=>{if(v>cnt[b])b=i});
+ if(cnt[b]>t*0.5&&S.pal.length>1){S.pal[b].bg=true;if(!S.mcSet)S.mc=S.pal[b].hex}
+}
+
+/* ---------- chart ---------- */
+function autoH(){const g=gauge();if(S.lock&&S.crop)S.h=clamp(Math.round(S.w*(S.crop.h/S.crop.w)*(g.row/g.st)),4,300)}
+function makeChart(){
+ const W=S.w,H=S.h,np=S.pal.length;chart=new Uint8Array(W*H);if(!labels||!np)return;
+ const cnt=new Uint32Array(np);
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+  const x0=Math.floor(i*labW/W),x1=Math.max(x0+1,Math.floor((i+1)*labW/W)),y0=Math.floor(j*labH/H),y1=Math.max(y0+1,Math.floor((j+1)*labH/H));
+  const sx=Math.max(1,Math.floor((x1-x0)/7)),sy=Math.max(1,Math.floor((y1-y0)/7));cnt.fill(0);
+  for(let y=y0;y<y1;y+=sy)for(let x=x0;x<x1;x+=sx)cnt[labels[y*labW+x]]++;
+  let m=0;for(let p=1;p<np;p++)if(cnt[p]>cnt[m])m=p;
+  chart[j*W+i]=S.pal[m].bg?MCV:m}
+ if(S.smooth){const c2=chart.slice();
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const v=chart[j*W+i],nb=[];
+   if(i>0)nb.push(chart[j*W+i-1]);if(i<W-1)nb.push(chart[j*W+i+1]);if(j>0)nb.push(chart[(j-1)*W+i]);if(j<H-1)nb.push(chart[(j+1)*W+i]);
+   if(nb.includes(v))continue;const f={};nb.forEach(q=>f[q]=(f[q]||0)+1);
+   for(const q in f)if(f[q]>=Math.min(3,nb.length)){c2[j*W+i]=+q;break}}
+  chart=c2}
+ for(const e of S.edits)for(const r of e.r){
+  const i0=Math.max(0,Math.ceil(r[0]*W-0.5)),i1=Math.min(W-1,Math.floor(r[2]*W-0.5)),j0=Math.max(0,Math.ceil(r[1]*H-0.5)),j1=Math.min(H-1,Math.floor(r[3]*H-0.5));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)chart[j*W+i]=e.v}
+}
+function used(){const u=new Set();for(const v of chart)if(v!==MCV)u.add(v);return [...u].sort((a,b)=>a-b)}
+function letters(){const m={};used().forEach((v,i)=>m[v]=LET[i]);return m}
+
+/* draw a grid of stitches with knitted proportions */
+function drawSt(cv,get,W,H,maxW,maxH,opt={}){
+ const g=gauge(),r=g.st/g.row;let cw=Math.min(maxW/W,maxH/(H*r));cw=Math.max(cw,0.5);const ch=cw*r;
+ const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*cw*dpr);cv.height=Math.round(H*ch*dpr);cv.style.width=Math.round(W*cw)+'px';cv.style.height=Math.round(H*ch)+'px';
+ const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){x.fillStyle=colOf(get(i,j));x.fillRect(i*cw,j*ch,cw+0.6,ch+0.6)}
+ if(opt.grid&&cw>=6){x.strokeStyle='rgba(0,0,0,.22)';x.lineWidth=1;x.beginPath();for(let i=0;i<=W;i++){x.moveTo(i*cw,0);x.lineTo(i*cw,H*ch)}for(let j=0;j<=H;j++){x.moveTo(0,j*ch);x.lineTo(W*cw,j*ch)}x.stroke()}
+ return {cw,ch};
+}
+
+/* ---------- navigation ---------- */
+const STEPS=['图片','选区','颜色','大小','织物','摆放','图解'];
+function canGo(n){if(n>=1&&!src)return false;if(n>=5&&!S.project)return false;return n<=S.maxStep}
+function renderNav(){
+ $('#stepbar').innerHTML=STEPS.map((t,i)=>`<li><button data-s="${i}" class="${i===S.step?'cur':i<S.step||canGo(i)?'done':''}" ${i!==S.step&&!canGo(i)?'disabled':''} ${i===S.step?'aria-current="step"':''}><b>${i+1}</b>${t}</button></li>`).join('');
+ $('#back').style.visibility=S.step?'visible':'hidden';
+ const nx=$('#next');nx.hidden=S.step===6;
+ nx.textContent=['下一步：选择部分 ▶','下一步：颜色 ▶','下一步：大小 ▶','下一步：选择织物 ▶','下一步：摆放图案 ▶','下一步：生成图解 ▶'][S.step]||'';
+ let note='',ok=true;
+ if(S.step===0&&!src){ok=false;note='请先选择一张图片'}
+ if(S.step===4&&!S.project){ok=false;note='请选择围巾、手套或袜子'}
+ if(S.step===5){const f=fits();if(!f.ok){ok=false;note='图案太大，放不下'}}
+ nx.disabled=!ok;$('#navNote').textContent=note;
+}
+function ensureAnalysis(){
+ const key=JSON.stringify(S.crop);
+ if(S.anKey!==key||!S.pal.length){autoColors();S.anKey=key;S.place=null}
+ else if(!labels)computeLabels();
+}
+function go(n){
+ if(n>=2&&src)ensureAnalysis();
+ S.step=n;S.maxStep=Math.max(S.maxStep,n);
+ $$('.step').forEach((s,i)=>s.classList.toggle('on',i===n));
+ renderNav();window.scrollTo(0,0);
+ requestAnimationFrame(renderStep);save();
+}
+function renderStep(){[null,drawArea,renderColors,renderSize,renderProject,renderPlace,renderPattern][S.step]?.()}
+$('#stepbar').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)go(+b.dataset.s)});
+$('#next').addEventListener('click',()=>{if(!$('#next').disabled)go(S.step+1)});
+$('#back').addEventListener('click',()=>go(Math.max(0,S.step-1)));
+
+/* ---------- header controls ---------- */
+const SCALES=[1,1.2,1.4],SCN=['标准','大','特大'];
+function applyScale(){document.documentElement.style.fontSize=19*SCALES[S.scale]+'px';$('#tsz').textContent='字号：'+SCN[S.scale]}
+$('#tsz').addEventListener('click',()=>{S.scale=(S.scale+1)%3;applyScale();save();requestAnimationFrame(renderStep)});
+function setUnits(u){S.units=u;$('#unitIn').setAttribute('aria-pressed',u==='in');$('#unitCm').setAttribute('aria-pressed',u==='cm');save();renderStep()}
+$('#unitIn').addEventListener('click',()=>setUnits('in'));$('#unitCm').addEventListener('click',()=>setUnits('cm'));
+
+/* ---------- step 0 ---------- */
+$('#file').addEventListener('change',e=>loadFile(e.target.files[0]));
+const drop=$('#drop');
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
+[['heart','爱心'],['flower','花朵'],['star','星星'],['boat','帆船']].forEach(([k,t])=>{
+ const b=document.createElement('button');const c=sample(k);c.style.width='96px';c.style.height='96px';b.append(c,t);b.addEventListener('click',()=>newPicture(sample(k)));$('#samples').append(b)});
+
+/* ---------- step 1: area ---------- */
+let aS=1,drag=null;
+function drawArea(){
+ if(!src)return;const cv=$('#areaCv'),bw=cv.parentElement.clientWidth-24,mh=Math.min(innerHeight*0.62,640);
+ aS=Math.min(bw/src.width,mh/src.height);cv.width=Math.round(src.width*aS);cv.height=Math.round(src.height*aS);
+ const x=cv.getContext('2d'),c=S.crop;x.drawImage(src,0,0,cv.width,cv.height);
+ x.fillStyle='rgba(20,10,20,.55)';const X=c.x*aS,Y=c.y*aS,Wd=c.w*aS,Ht=c.h*aS;
+ x.fillRect(0,0,cv.width,Y);x.fillRect(0,Y+Ht,cv.width,cv.height-Y-Ht);x.fillRect(0,Y,X,Ht);x.fillRect(X+Wd,Y,cv.width-X-Wd,Ht);
+ x.strokeStyle='#f2b134';x.lineWidth=5;x.strokeRect(X,Y,Wd,Ht);
+ for(const [hx,hy] of [[X,Y],[X+Wd,Y],[X,Y+Ht],[X+Wd,Y+Ht]]){x.beginPath();x.arc(hx,hy,15,0,7);x.fillStyle='#fff';x.fill();x.lineWidth=5;x.strokeStyle='#5a2a52';x.stroke()}
+}
+function aPt(e){const r=$('#areaCv').getBoundingClientRect();return [(e.clientX-r.left)/aS,(e.clientY-r.top)/aS]}
+const areaCv=$('#areaCv');
+areaCv.addEventListener('pointerdown',e=>{
+ const [px,py]=aPt(e),c=S.crop,tol=28/aS,cs=[[c.x,c.y],[c.x+c.w,c.y],[c.x,c.y+c.h],[c.x+c.w,c.y+c.h]];
+ let k=cs.findIndex(([hx,hy])=>Math.hypot(hx-px,hy-py)<tol);
+ if(k>=0)drag={m:'c',fx:cs[3-k][0],fy:cs[3-k][1]};
+ else if(px>c.x&&px<c.x+c.w&&py>c.y&&py<c.y+c.h)drag={m:'mv',dx:px-c.x,dy:py-c.y};
+ else drag={m:'c',fx:px,fy:py};
+ areaCv.setPointerCapture(e.pointerId);
+});
+areaCv.addEventListener('pointermove',e=>{if(!drag)return;let [px,py]=aPt(e);const W=src.width,H=src.height;px=clamp(px,0,W);py=clamp(py,0,H);
+ if(drag.m==='mv'){S.crop.x=Math.round(clamp(px-drag.dx,0,W-S.crop.w));S.crop.y=Math.round(clamp(py-drag.dy,0,H-S.crop.h))}
+ else{const x0=Math.min(px,drag.fx),x1=Math.max(px,drag.fx),y0=Math.min(py,drag.fy),y1=Math.max(py,drag.fy);
+  if(x1-x0>=8&&y1-y0>=8)S.crop={x:Math.round(x0),y:Math.round(y0),w:Math.round(x1-x0),h:Math.round(y1-y0)}}
+ drawArea()});
+areaCv.addEventListener('pointerup',()=>{if(drag){drag=null;$('#areaQ').textContent='现在黄色框里是您想织的部分吗？';save()}});
+$('#areaYes').addEventListener('click',()=>go(2));
+$('#areaAll').addEventListener('click',()=>{S.crop={x:0,y:0,w:src.width,h:src.height};drawArea();save()});
+$('#areaAuto').addEventListener('click',()=>{S.crop=autoBox();drawArea();save()});
+
+/* ---------- step 2: colors ---------- */
+function renderColors(){
+ autoH();makeChart();
+ const pv=$('#cropCv'),c=S.crop,bw=pv.parentElement.clientWidth-24,s=Math.min(bw/c.w,260/c.h);
+ pv.width=Math.round(c.w*s);pv.height=Math.round(c.h*s);pv.getContext('2d').drawImage(src,c.x,c.y,c.w,c.h,0,0,pv.width,pv.height);
+ const cv=$('#colCv');drawSt(cv,(i,j)=>chart[j*S.w+i],S.w,S.h,cv.parentElement.clientWidth-24,260);
+ $('#kNum').textContent=S.pal.length;$('#smooth').checked=S.smooth;
+ $('#mcIn').value=S.mc;$('#mcSw').style.background=S.mc;$('#mcName').textContent='主色——'+cname(S.mc);
+ const lt=letters();
+ $('#palList').innerHTML=S.pal.map((p,i)=>`<div class="pc ${p.bg?'isbg':''}"><label class="sw" style="background:${p.hex}" title="更换这个颜色"><input type="color" data-i="${i}" value="${p.hex}" aria-label="更换颜色"></label>
+ <div class="nm">${p.bg?'不织——改用主色线织':'颜色 '+(lt[i]||'')+'——'+cname(p.hex)}</div>
+ <div class="acts"><label class="chk" style="min-height:44px"><input type="checkbox" data-bg="${i}" ${p.bg?'checked':''}> 不织（背景）</label>${S.pal.length>2?`<button class="btn mini" data-rm="${i}">去掉这个颜色</button>`:''}</div></div>`).join('');
+ const nonbg=S.pal.filter(p=>!p.bg).length;
+ $('#colMsg').textContent=nonbg===0?'所有颜色都设成了"不织"，这样就没有图案了。请至少取消一个颜色的"不织"。':'';
+ $('#next').disabled=nonbg===0;
+}
+$('#palList').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==undefined){S.pal[i].hex=e.target.value;renderColors();save()}});
+$('#palList').addEventListener('change',e=>{const i=e.target.dataset.bg;if(i!==undefined){S.pal[i].bg=e.target.checked;renderColors();save()}});
+$('#palList').addEventListener('click',e=>{const i=e.target.dataset.rm;if(i!==undefined){S.pal.splice(+i,1);S.edits=[];computeLabels();renderColors();save()}});
+$('#kMinus').addEventListener('click',()=>{if(S.pal.length>2){setK(S.pal.length-1);renderColors();save()}});
+$('#kPlus').addEventListener('click',()=>{if(S.pal.length<8){setK(S.pal.length+1);renderColors();save()}});
+$('#kAuto').addEventListener('click',()=>{autoColors();renderColors();save()});
+$('#smooth').addEventListener('change',e=>{S.smooth=e.target.checked;renderColors();save()});
+$('#mcIn').addEventListener('input',e=>{S.mc=e.target.value;S.mcSet=true;renderStep();save()});
+
+/* ---------- step 3: size & editor ---------- */
+let edG=null,stroke=null;
+function yarnSelects(){
+ $$('.yarnSel').forEach(s=>{s.innerHTML=Object.entries(YARNS).map(([k,y])=>`<option value="${k}">${esc(y.n)}${k==='custom'?'':` — 每 10 厘米 ${y.st} 针`}</option>`).join('');s.value=S.yarn});
+ $$('.custom').forEach(d=>d.hidden=S.yarn!=='custom');$$('.cst').forEach(i=>i.value=S.cst);$$('.crow').forEach(i=>i.value=S.crow);
+}
+$$('.yarnSel').forEach(s=>s.addEventListener('change',e=>{S.yarn=e.target.value;S.yarnSet=true;yarnSelects();autoH();renderStep();save()}));
+$$('.cst').forEach(i=>i.addEventListener('change',e=>{S.cst=clamp(+e.target.value||20,6,60);autoH();yarnSelects();renderStep();save()}));
+$$('.crow').forEach(i=>i.addEventListener('change',e=>{S.crow=clamp(+e.target.value||26,8,80);autoH();yarnSelects();renderStep();save()}));
+function setW(w){S.w=clamp(Math.round(w),6,150);autoH();makeChart();save()}
+function renderSize(){
+ autoH();makeChart();yarnSelects();
+ $('#wNum').textContent=S.w;$('#wRange').value=S.w;$('#hNum').textContent=S.h;$('#lock').checked=S.lock;
+ $('#hMinus').disabled=$('#hPlus').disabled=S.lock;
+ const g=gauge();$('#sizeLine').textContent=`织好的图案大约宽 ${Ls(S.w/g.st)}、高 ${Ls(S.h/g.row)}（${S.w} 针 × ${S.h} 行）。`;
+ const cv=$('#edCv');edG=drawSt(cv,(i,j)=>chart[j*S.w+i],S.w,S.h,cv.parentElement.clientWidth-24,Math.min(innerHeight*0.62,620),{grid:true});
+ const lt=letters(),opts=[MCV,...S.pal.map((p,i)=>i).filter(i=>!S.pal[i].bg)];
+ if(!opts.includes(S.brush))S.brush=MCV;
+ $('#brushes').innerHTML=opts.map(v=>`<button class="tool" data-b="${v}" aria-pressed="${S.brush===v}"><i style="background:${colOf(v)}"></i>${v===MCV?'主色（擦除）':'颜色 '+(lt[v]||'')}</button>`).join('');
+ $('#toolPaint').setAttribute('aria-pressed',S.tool==='paint');$('#toolFill').setAttribute('aria-pressed',S.tool==='fill');
+ $('#undo').disabled=$('#undoAll').disabled=!S.edits.length;
+}
+$('#brushes').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){S.brush=+b.dataset.b;renderSize()}});
+$('#toolPaint').addEventListener('click',()=>{S.tool='paint';renderSize()});
+$('#toolFill').addEventListener('click',()=>{S.tool='fill';renderSize()});
+$('#undo').addEventListener('click',()=>{S.edits.pop();renderSize();save()});
+$('#undoAll').addEventListener('click',()=>{S.edits=[];renderSize();save()});
+$('#wMinus').addEventListener('click',()=>{setW(S.w-2);renderSize()});
+$('#wPlus').addEventListener('click',()=>{setW(S.w+2);renderSize()});
+$('#wRange').addEventListener('input',e=>{setW(+e.target.value);renderSize()});
+$('#hMinus').addEventListener('click',()=>{S.h=Math.max(4,S.h-2);makeChart();renderSize();save()});
+$('#hPlus').addEventListener('click',()=>{S.h=Math.min(300,S.h+2);makeChart();renderSize();save()});
+$('#lock').addEventListener('change',e=>{S.lock=e.target.checked;renderSize();save()});
+const edCv=$('#edCv');
+function edCell(e){const r=edCv.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/edG.cw),Math.floor((e.clientY-r.top)/edG.ch)]}
+function paintCell(i,j){if(i<0||j<0||i>=S.w||j>=S.h)return;const W=S.w,H=S.h,v=S.brush;
+ if(S.tool==='fill'){const from=chart[j*W+i];if(from===v)return;const st=[[i,j]],seen=new Uint8Array(W*H);
+  while(st.length){const [a,b]=st.pop();if(a<0||b<0||a>=W||b>=H||seen[b*W+a]||chart[b*W+a]!==from)continue;seen[b*W+a]=1;chart[b*W+a]=v;stroke.r.push([a/W,b/H,(a+1)/W,(b+1)/H]);st.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}}
+ else{if(chart[j*W+i]===v)return;chart[j*W+i]=v;stroke.r.push([i/W,j/H,(i+1)/W,(j+1)/H])}
+ const x=edCv.getContext('2d');
+ if(S.tool==='fill'){if(stroke.r.length){S.edits.push(stroke);save()}stroke=null;renderSize();return}
+ x.fillStyle=colOf(v);x.fillRect(i*edG.cw,j*edG.ch,edG.cw,edG.ch);if(edG.cw>=6){x.strokeStyle='rgba(0,0,0,.22)';x.strokeRect(i*edG.cw,j*edG.ch,edG.cw,edG.ch)}
+}
+edCv.addEventListener('pointerdown',e=>{stroke={v:S.brush,r:[]};edCv.setPointerCapture(e.pointerId);paintCell(...edCell(e))});
+edCv.addEventListener('pointermove',e=>{if(stroke&&S.tool==='paint'&&e.buttons)paintCell(...edCell(e))});
+edCv.addEventListener('pointerup',()=>{if(stroke&&stroke.r.length){S.edits.push(stroke);save()}stroke=null;$('#undo').disabled=$('#undoAll').disabled=!S.edits.length});
+
+/* ---------- step 4: project ---------- */
+const ICON={
+ scarf:'<svg viewBox="0 0 100 100"><path d="M22 10h40l-6 34h24v46H58V54H20z" fill="#c0392b"/><path d="M58 90h22M58 82h22" stroke="#fff" stroke-width="3"/><path d="M26 22h32M24 32h32" stroke="#fff" stroke-width="3"/></svg>',
+ mittens:'<svg viewBox="0 0 100 100"><path d="M30 92V40c0-18 8-28 22-28s20 10 20 28v52z" fill="#2a6fb0"/><path d="M30 56c-10 0-16-6-16-14s6-12 12-10l4 2z" fill="#2a6fb0"/><path d="M30 78h42M30 84h42M30 90h42" stroke="#fff" stroke-width="3"/><path d="M45 44l6-8 6 8-6 8z" fill="#ffd166"/></svg>',
+ socks:'<svg viewBox="0 0 100 100"><path d="M34 8h30v52l22 14c8 6 4 20-8 18L40 84c-8-2-10-10-6-16z" fill="#2f8f46"/><path d="M34 14h30M34 20h30" stroke="#fff" stroke-width="3"/><circle cx="49" cy="40" r="7" fill="#ffd166"/></svg>'};
+function renderProject(){
+ yarnSelects();
+ $('#projCards').innerHTML=[['scarf','围巾','往返片织'],['mittens','连指手套','一双，环形织'],['socks','袜子','一双，从上往下环形织']].map(([k,t,d])=>`<button class="card" data-p="${k}" aria-pressed="${S.project===k}">${ICON[k]}${t}<small>${d}</small></button>`).join('');
+ const o=$('#projOpts');let h='';
+ const optRow=(name,tbl,cur,fmt)=>`<h3>${name}</h3><div class="opts">${Object.entries(tbl).map(([k,v])=>`<button class="opt" data-o="${name}" data-k="${k}" aria-pressed="${cur===k}">${fmt(v)}</button>`).join('')}</div>`;
+ if(S.project==='scarf')h=optRow('宽度',SCARF_W,S.scarfW,v=>`<b>${v.n}</b>${L(v.v)}`)+'<div style="height:14px"></div>'+optRow('长度',SCARF_L,S.scarfL,v=>`<b>${v.n}</b>${L(v.v)}`);
+ if(S.project==='mittens')h=optRow('尺码',MITT,S.mitt,v=>`<b>${v.n}</b>手掌围 ${Ls(v.circ)}`);
+ if(S.project==='socks'){h=optRow('尺码',SOCK,S.sock,v=>`<b>${v.n}</b>脚围 ${Ls(v.circ)}`);
+  const fl=S.foot||SOCK[S.sock].foot,disp=S.units==='in'?r1(fl):r0(fl*2.54);
+  h+=`<div class="panel" style="margin-top:14px"><label style="font-weight:700">脚长，从脚跟到脚尖（${S.units==='in'?'英寸':'厘米'}）：<input type="number" id="footIn" min="4" max="${S.units==='in'?14:36}" step="${S.units==='in'?0.25:0.5}" value="${disp}"></label><p style="margin:6px 0 0">从脚后跟量到最长的脚趾尖。如果不确定，保持默认就好。</p></div>`}
+ o.innerHTML=h;
+ const y=YARNS[S.project==='socks'?'fingering':'worsted'];
+ $('#yarnHint').textContent=S.project?`${{scarf:'围巾',mittens:'手套',socks:'袜子'}[S.project]}一般用${y.n.split('（')[0]}来织。`:'';
+ renderNav();
+}
+$('#projCards').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;S.project=b.dataset.p;S.place=null;S.method=null;
+ if(!S.yarnSet)S.yarn=S.project==='socks'?'fingering':'worsted';autoH();renderProject();save()});
+$('#projOpts').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const k=b.dataset.k;
+ if(b.dataset.o==='宽度')S.scarfW=k;if(b.dataset.o==='长度')S.scarfL=k;if(b.dataset.o==='尺码'){if(S.project==='mittens')S.mitt=k;else{S.sock=k;S.foot=null}}
+ S.place=null;renderProject();save()});
+$('#projOpts').addEventListener('change',e=>{if(e.target.id==='footIn'){let v=+e.target.value;if(S.units==='cm')v/=2.54;S.foot=clamp(v||SOCK[S.sock].foot,4,14);save()}});
+
+/* ---------- garment geometry ---------- */
+function spec(){
+ const g=gauge(),st=g.st,rw=g.row;
+ if(S.project==='scarf'){
+  const wi=SCARF_W[S.scarfW].v,li=SCARF_L[S.scarfL].v;
+  const W=odd(Math.round(wi*st)),b=odd(Math.max(3,Math.round(0.6*st))),B=even(Math.max(4,Math.round(0.8*rw))),R=even(Math.round(li*rw));
+  const Rv=Math.min(R,Math.round(2.8*wi*rw));
+  let y1=R-B-3;if(S.both)y1=Math.min(y1,Math.floor(R/2)-3);y1=Math.min(y1,Rv-3);
+  return {kind:'scarf',W,b,B,R,wi,li,viewW:W,viewRows:Rv,area:{x0:b+1,x1:W-b-2,y0:B+2,y1}};
+ }
+ if(S.project==='mittens'){
+  const m=MITT[S.mitt],N=Math.max(24,r4((m.circ+0.5)*st)),C=Math.max(4,Math.round(m.cuff*rw)),half=N/2;
+  const t=clamp(Math.round(N*0.18),4,half-3),T=Math.max(2,Math.round(m.at*rw));
+  const top=[];let s=N;while(s>N/2){top.push(['d',s-4]);s-=4;top.push(['p',s])}while(s>8){top.push(['d',s-4]);s-=4}
+  if(top.length&&top[top.length-1][0]==='p')top.pop();
+  const Hp=Math.max(T+4,Math.round((m.len+0.25)*rw)-top.length);
+  const thR=Math.max(2,Math.round((m.th-0.4)*rw));
+  return {kind:'mittens',m,N,C,t,T,Hp,top,thR,viewW:half,viewRows:C+Hp+top.length,area:{x0:1,x1:half-2,y0:C+1,y1:C+Hp-2}};
+ }
+ const k=SOCK[S.sock],fl=S.foot||k.foot,N=Math.max(24,r4(k.circ*0.9*st)),C=Math.max(4,Math.round(k.cuff*rw)),Lr=Math.max(10,Math.round(k.leg*rw)-C);
+ return {kind:'socks',k,fl,N,C,L:Lr,viewW:N/2,viewRows:C+Lr,area:{x0:1,x1:N/2-2,y0:1,y1:Lr-2}};
+}
+function defaultPlace(sp){const a=sp.area,g=gauge();let x=Math.round((a.x0+a.x1+1-S.w)/2),y;
+ if(sp.kind==='scarf')y=a.y0+Math.round(1.5*g.row)&~1;else y=Math.round((a.y0+a.y1+1-S.h)/2);
+ S.place={x:clampX(x,sp),y:clampY(y,sp)}}
+function clampX(x,sp){const a=sp.area;return S.w>a.x1-a.x0+1?Math.round((a.x0+a.x1+1-S.w)/2):clamp(x,a.x0,a.x1-S.w+1)}
+function clampY(y,sp){const a=sp.area;return S.h>a.y1-a.y0+1?a.y0:clamp(y,a.y0,a.y1-S.h+1)}
+function fits(){if(!S.project)return {ok:false};const a=spec().area,aw=a.x1-a.x0+1,ah=a.y1-a.y0+1;return {ok:S.w<=aw&&S.h<=ah,aw,ah}}
+function copies(sp){const c=[{x:S.place.x,y:S.place.y,rot:false}];if(sp.kind==='scarf'&&S.both)c.push({x:sp.W-S.place.x-S.w,y:sp.R-S.place.y-S.h,rot:true});return c}
+function colorAt(x,y,cps){for(const c of cps){const lx=x-c.x,ly=y-c.y;if(lx>=0&&lx<S.w&&ly>=0&&ly<S.h)return c.rot?chart[ly*S.w+(S.w-1-lx)]:chart[(S.h-1-ly)*S.w+lx]}return MCV}
+
+/* ---------- step 5: placement ---------- */
+let pg=null,pdrag=null;
+function renderPlace(){
+ autoH();makeChart();const sp=spec();if(!S.place)defaultPlace(sp);S.place.x=clampX(S.place.x,sp);S.place.y=clampY(S.place.y,sp);
+ const g=gauge(),r=g.st/g.row,cv=$('#placeCv'),cps=copies(sp);
+ $('#scarfOpts').hidden=sp.kind!=='scarf';$('#both').checked=S.both;
+ let lx=0,rx=0,bot=0;const cols=sp.viewW,rows=sp.viewRows;
+ if(sp.kind==='mittens')lx=Math.round(sp.t+3);
+ if(sp.kind==='socks'){rx=Math.max(0,Math.round(sp.fl*g.st-cols*0.55));bot=Math.round(cols*0.6/g.st*g.row)}
+ const thumb=$('#thumbCv');thumb.hidden=sp.kind!=='scarf';
+ const avW=cv.parentElement.clientWidth-24-(sp.kind==='scarf'?90:0),avH=Math.min(innerHeight*0.66,640);
+ const cw=Math.min(avW/(cols+lx+rx),avH/((rows+bot)*r)),ch=cw*r,ox=lx*cw;
+ const dpr=Math.min(2,devicePixelRatio||1),Wp=(cols+lx+rx)*cw,Hp=(rows+bot)*ch;
+ cv.width=Math.round(Wp*dpr);cv.height=Math.round(Hp*dpr);cv.style.width=Math.round(Wp)+'px';cv.style.height=Math.round(Hp)+'px';
+ const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,Wp,Hp);
+ const mcD=shade(S.mc,-0.12),out=lum(S.mc)>0.5?'#00000055':'#ffffff66';
+ const Y=y=>(rows-1-y)*ch;
+ // decorative parts
+ x.fillStyle=S.mc;x.strokeStyle=out;x.lineWidth=2;
+ if(sp.kind==='mittens'){const ty=sp.C+sp.T,th=sp.thR+3,tw=sp.t+1;x.beginPath();x.roundRect(ox-tw*cw,Y(ty+th),tw*cw+2,th*ch,[tw*cw/2,0,0,tw*cw/2]);x.fill();x.stroke()}
+ if(sp.kind==='socks'){const fy=rows*ch,fh=bot*ch,fw=(cols+rx)*cw;x.beginPath();x.roundRect(ox,fy-ch,fw,fh+ch-2,[0,fh*0.6,fh*0.6,fh*0.5]);x.fill();x.stroke();
+  x.fillStyle=mcD;x.beginPath();x.roundRect(ox,fy+fh*0.15,cols*cw*0.5,fh*0.8,[0,0,fh*0.4,fh*0.5]);x.fill();
+  x.fillStyle=shade(S.mc,-0.18);x.beginPath();x.roundRect(ox+fw-fh*0.9,fy,fh*0.9-2,fh-2,[0,fh*0.6,fh*0.6,0]);x.fill()}
+ const span=y=>{if(sp.kind==='mittens'&&y>=sp.C+sp.Hp){const sts=sp.top[y-sp.C-sp.Hp][1]/2,a=Math.floor((cols-sts)/2);return [a,a+sts]}return [0,cols]};
+ x.fillStyle=lum(S.mc)>0.5?'#8a7d86':'#ffffff88';for(let y=0;y<rows;y++){const [a0,a1]=span(y);x.fillRect(ox+a0*cw-2,Y(y)-(y===rows-1||span(y+1)[0]>a0?2:0),(a1-a0)*cw+4,ch+(y===0?2:0)+1)}
+ for(let y=0;y<rows;y++){
+  let [x0,x1]=span(y);
+  for(let i=x0;i<x1;i++){
+   let v=colorAt(i,y,cps),c=colOf(v);
+   if(v===MCV){
+    if(sp.kind==='scarf'&&(y<sp.B||i<sp.b||i>=sp.W-sp.b)&&(i+y)%2)c=mcD;
+    if(sp.kind==='mittens'&&y<sp.C&&i%4>=2)c=mcD;
+    if(sp.kind==='socks'&&y>=sp.L&&i%4>=2)c=mcD;
+   }
+   x.fillStyle=c;x.fillRect(ox+i*cw,Y(y),cw+0.6,ch+0.6)}
+ }
+ if(sp.kind==='scarf'){const gr=x.createLinearGradient(0,0,0,ch*12);gr.addColorStop(0,getComputedStyle(document.body).backgroundColor);gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(ox,0,cols*cw,ch*12)}
+ const a=sp.area;x.setLineDash([6,5]);x.strokeStyle=lum(S.mc)>0.5?'#5a2a52':'#f2b134';x.lineWidth=2;x.strokeRect(ox+a.x0*cw,Y(a.y1),(a.x1-a.x0+1)*cw,(a.y1-a.y0+1)*ch);
+ x.setLineDash([]);x.strokeStyle='#f2b134';x.lineWidth=3;x.strokeRect(ox+S.place.x*cw-1.5,Y(S.place.y+S.h-1)-1.5,S.w*cw+3,S.h*ch+3);
+ pg={cw,ch,ox,rows,sp};
+ if(sp.kind==='scarf')drawThumb(sp,cps);
+ // texts
+ $('#pNum').textContent=S.w;
+ $('#pInfo').textContent=`${S.w} 针 × ${S.h} 行，大约宽 ${Ls(S.w/g.st)}、高 ${Ls(S.h/g.row)}。`;
+ const f=fits();$('#fitMsg').textContent=f.ok?'':`图案太大，这里放不下。这个位置最多能放横向 ${f.aw} 针、纵向 ${f.ah} 行。请把图案缩小，或者选择更大的尺码、更细的毛线。`;
+ $('#fitBtn').hidden=f.ok;
+ const cap={scarf:()=>`围巾的下端（宽 ${L(sp.wi)}）。图案从边缘往上 ${L((S.place.y-sp.B)/g.row)} 处开始。`,mittens:()=>`右手手套的手背（${esc(sp.m.n)}）。两只手套的手背上都有图案。`,socks:()=>`一只袜子的袜筒正面。两只袜子的图案一样。`}[sp.kind]();
+ $('#placeCap').textContent=cap;
+ $('#placeLead').textContent=sp.kind==='scarf'?'把图案拖到围巾上您想要的位置，或者用箭头按钮移动。虚线框表示图案可以放的范围。':'把图案拖到您想要的位置，或者用箭头按钮移动。虚线框表示图案可以放的范围。';
+ renderNav();save();
+}
+function drawThumb(sp,cps){const cv=$('#thumbCv'),g=gauge(),r=g.st/g.row,H=Math.min(innerHeight*0.66,640)-10,ch=H/sp.R,cw=ch/r,dpr=Math.min(2,devicePixelRatio||1);
+ cv.width=Math.round(sp.W*cw*dpr);cv.height=Math.round(H*dpr);cv.style.width=Math.round(sp.W*cw)+'px';cv.style.height=Math.round(H)+'px';
+ const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle=S.mc;x.fillRect(0,0,sp.W*cw,H);
+ for(const c of cps)for(let ly=0;ly<S.h;ly++)for(let lx=0;lx<S.w;lx++){const v=colorAt(c.x+lx,c.y+ly,[c]);if(v!==MCV){x.fillStyle=colOf(v);x.fillRect((c.x+lx)*cw,(sp.R-1-c.y-ly)*ch,cw+0.4,ch+0.4)}}
+ x.strokeStyle='#888';x.lineWidth=1;x.strokeRect(0.5,0.5,sp.W*cw-1,H-1)}
+const placeCv=$('#placeCv');
+function pCell(e){const r=placeCv.getBoundingClientRect();return [Math.floor((e.clientX-r.left-pg.ox)/pg.cw),pg.rows-1-Math.floor((e.clientY-r.top)/pg.ch)]}
+placeCv.addEventListener('pointerdown',e=>{if(!pg)return;const [i,j]=pCell(e);placeCv.setPointerCapture(e.pointerId);
+ if(i>=S.place.x&&i<S.place.x+S.w&&j>=S.place.y&&j<S.place.y+S.h)pdrag={dx:i-S.place.x,dy:j-S.place.y};
+ else{pdrag={dx:Math.floor(S.w/2),dy:Math.floor(S.h/2)};movePl(i,j)}});
+let raf=0;function movePl(i,j){const sp=pg.sp;S.place.x=clampX(i-pdrag.dx,sp);S.place.y=clampY(j-pdrag.dy,sp);cancelAnimationFrame(raf);raf=requestAnimationFrame(renderPlace)}
+placeCv.addEventListener('pointermove',e=>{if(pdrag)movePl(...pCell(e))});
+placeCv.addEventListener('pointerup',()=>{pdrag=null});
+const nudge=(dx,dy)=>{const sp=spec(),g=gauge(),st=sp.kind==='scarf'&&dy?Math.max(1,Math.round(g.row/2)):1;S.place.x=clampX(S.place.x+dx,sp);S.place.y=clampY(S.place.y+dy*st,sp);renderPlace()};
+$('#mU').addEventListener('click',()=>nudge(0,1));$('#mD').addEventListener('click',()=>nudge(0,-1));$('#mL').addEventListener('click',()=>nudge(-1,0));$('#mR').addEventListener('click',()=>nudge(1,0));
+$('#mC').addEventListener('click',()=>{const sp=spec(),a=sp.area;S.place.x=clampX(Math.round((a.x0+a.x1+1-S.w)/2),sp);if(sp.kind!=='scarf')S.place.y=clampY(Math.round((a.y0+a.y1+1-S.h)/2),sp);renderPlace()});
+function resizeKeep(w){const cx=S.place.x+S.w/2,cy=S.place.y+S.h/2;setW(w);S.place.x=Math.round(cx-S.w/2);S.place.y=Math.round(cy-S.h/2);renderPlace()}
+$('#pMinus').addEventListener('click',()=>resizeKeep(S.w-2));$('#pPlus').addEventListener('click',()=>resizeKeep(S.w+2));
+$('#fitBtn').addEventListener('click',()=>{let f=fits();let w=S.w;while(!f.ok&&w>6){w--;S.w=w;if(S.lock)autoH();else S.h=Math.min(S.h,f.ah);f=fits()}setW(S.w);defaultPlace(spec());renderPlace()});
+$('#both').addEventListener('change',e=>{S.both=e.target.checked;renderPlace()});
+
+/* ---------- step 6: pattern ---------- */
+function analyzeDesign(){let maxC=0,maxRun=0;for(let j=0;j<S.h;j++){const s=new Set();let run=0,prev=-1;for(let i=0;i<S.w;i++){const v=chart[j*S.w+i];s.add(v);if(v!==MCV&&v===prev)run++;else run=v!==MCV?1:0;prev=v;maxRun=Math.max(maxRun,run)}maxC=Math.max(maxC,s.size)}return {maxC,maxRun}}
+function methods(sp){const d=analyzeDesign(),flat=sp.kind==='scarf';
+ const list=flat?[['stranded','提花（渡线配色）','一边织一边换颜色，暂时不用的线松松地带在背面。'],['intarsia','嵌花','一边织一边换颜色，每一块颜色用一小团单独的线。适合大块的颜色。'],['duplicate','绣上去（仿针绣）','先用一种颜色把围巾织完，再用缝针把图案绣在上面。最简单的方法。']]
+ :[['duplicate','绣上去（仿针绣）','先把素色的织物织完，再用缝针把图案绣在上面。最简单的方法。'],['stranded','提花（渡线配色）','一边织一边换颜色，暂时不用的线松松地带在里面。']];
+ let rec;if(flat)rec=d.maxC<=2&&d.maxRun<=7?'stranded':(d.maxRun>7?'intarsia':'duplicate');else rec=d.maxC<=2&&S.w>=sp.N/2*0.75?'stranded':'duplicate';
+ return {list,rec,d};
+}
+function runs(tokens){const o=[];for(const t of tokens){const l=o[o.length-1];if(l&&l.v===t.v&&t.v!=='W')l.n+=t.n;else o.push({...t})}return o}
+function runText(rs,verb,lt){return rs.map(t=>t.v==='W'?`用废线织 ${t.n} 针，把这 ${t.n} 针移回左针，再用主色线重新织一遍`:`${t.v===MCV?'主色':lt[t.v]+' 色'}${verb==='k'?'下针':'上针'} ${t.n} 针`).join('，')}
+function seedTxt(b){const a=[];for(let i=0;i<b;i++)a.push(i%2?'上针1':'下针1');return a.join('，')}
+function groupRows(lines,word){ // lines: {n,plain,txt}
+ const o=[];let i=0;while(i<lines.length){if(lines[i].plain){let j=i;while(j+1<lines.length&&lines[j+1].plain)j++;o.push({plainFrom:lines[i].n,plainTo:lines[j].n});i=j+1}else{o.push(lines[i]);i++}}return o}
+
+function chartCanvas(grid,w,h,lt,rowLab){
+ const cs=clamp(Math.floor(860/(w+6)),9,24),pl=cs*3,pr=cs*3,pt=cs,pb=cs*2,W=pl+w*cs+pr,H=pt+h*cs+pb,dpr=2;
+ const c=mk(W*dpr,H*dpr),x=c.getContext('2d');x.scale(dpr,dpr);x.fillStyle='#fff';x.fillRect(0,0,W,H);
+ x.textAlign='center';x.textBaseline='middle';
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const v=grid[j*w+i],col=colOf(v);x.fillStyle=col;x.fillRect(pl+i*cs,pt+j*cs,cs,cs);
+  if(v!==MCV&&cs>=10){x.fillStyle=lum(col)>0.55?'#000':'#fff';x.font=`${Math.round(cs*0.62)}px sans-serif`;x.fillText(SYM[LET.indexOf(lt[v])]||'?',pl+i*cs+cs/2,pt+j*cs+cs/2+1)}}
+ for(let i=0;i<=w;i++){const thick=(w-i)%10===0;x.strokeStyle=thick?'#222':'#9a9a9a';x.lineWidth=thick?1.6:0.6;x.beginPath();x.moveTo(pl+i*cs,pt);x.lineTo(pl+i*cs,pt+h*cs);x.stroke()}
+ for(let j=0;j<=h;j++){const thick=(h-j)%10===0;x.strokeStyle=thick?'#222':'#9a9a9a';x.lineWidth=thick?1.6:0.6;x.beginPath();x.moveTo(pl,pt+j*cs);x.lineTo(pl+w*cs,pt+j*cs);x.stroke()}
+ x.fillStyle='#222';const fs=Math.round(Math.min(cs*0.7,14));x.font=`${fs}px sans-serif`;
+ const every=cs>=16?1:cs>=12?2:5;
+ for(let i=0;i<w;i++){const n=w-i;if(n===1||n%every===0)x.fillText(n,pl+i*cs+cs/2,pt+h*cs+cs*0.8)}
+ for(let j=0;j<h;j++){const rr=h-j,lb=rowLab(rr);if(rr===1||rr===h||rr%every===0||cs>=14){x.textAlign=lb.side==='l'?'right':'left';x.fillText(lb.t,lb.side==='l'?pl-4:pl+w*cs+4,pt+j*cs+cs/2)}}
+ return c;
+}
+const rot=g=>g.slice().reverse();
+
+function buildPattern(){
+ const sp=spec(),g=gauge(),Y=YARNS[S.yarn],lt=letters(),cps=copies(sp),m=S.method,knitIn=m!=='duplicate',B=[];
+ const dsg=used(),mcName=cname(S.mc);
+ const title={scarf:'图案围巾',mittens:'图案手套',socks:'图案袜子'}[sp.kind];
+ const P=(h,html,txt)=>B.push({h,html,txt});
+ // --- 毛线用量
+ const ypst=(5/g.st)/36;let tot=0,pieces=1;
+ if(sp.kind==='scarf')tot=sp.W*sp.R;
+ if(sp.kind==='mittens'){pieces=2;tot=sp.N*(sp.C+sp.Hp)+sp.top.reduce((a,t)=>a+t[1],0)+(2*sp.t+2)*(sp.thR+3)}
+ if(sp.kind==='socks'){pieces=2;const H=sp.N/2;tot=sp.N*(sp.C+sp.L)+H*H*1.6+sp.N*Math.round(sp.fl*g.row)}
+ const cnt={};let cs=0;for(const v of chart)if(v!==MCV){cnt[v]=(cnt[v]||0)+1;cs++}
+ const cop=cps.length*pieces,yd=v=>Math.max(5,Math.ceil(v/5)*5),fy=y=>`约 ${Math.ceil(y*0.9144/5)*5} 米（${y} 码）`;
+ const mcY=yd((tot*pieces-(knitIn?cs*cop:0))*ypst*1.15),mult=m==='stranded'?1.7:m==='duplicate'?1.6:1.25;
+ // --- 说明
+ const sizeLine={scarf:()=>`宽 ${L(sp.wi)}，长 ${L(sp.li)}。`,mittens:()=>`${esc(sp.m.n)}：适合手掌围约 ${L(sp.m.circ)}（量指关节一圈）、手长约 ${L(sp.m.len)}（从手腕量到中指尖）的手。`,socks:()=>`${esc(sp.k.n)}：适合脚围约 ${L(sp.k.circ)}、脚长约 ${L(sp.fl)} 的脚。袜子比脚稍小一圈，穿上比较贴脚。`}[sp.kind]();
+ P('图解说明',`<p><b>成品尺寸：</b>${sizeLine}</p><p><b>您的图案：</b>横向 ${S.w} 针、纵向 ${S.h} 行，大约 ${L(S.w/g.st)} × ${L(S.h/g.row)}${sp.kind==='scarf'&&S.both?'，围巾两端都有':''}。</p>`,`成品尺寸：${strip(sizeLine)}\n图案：${S.w} 针 × ${S.h} 行。`);
+ // --- 材料
+ const round=`${Y.needle} 双头棒针（4–5 根一套），或用长环形针以"魔术圈"方法织`;
+ const needle={scarf:`${Y.needle} 棒针，直针或环形针都可以`,mittens:round,socks:round}[sp.kind];
+ const yname=esc(Y.s||Y.n.split('（')[0]);
+ const mats=[`<b>主色线（主色）：</b>${esc(mcName)}${yname}，${fy(mcY)}${pieces>1?'（一双的用量）':''}。`,
+  ...dsg.map(v=>`<b>${lt[v]} 色</b> <span style="display:inline-block;width:1em;height:1em;background:${colOf(v)};border:1px solid #888;vertical-align:-2px"></span> ${esc(cname(colOf(v)))}：同类型的毛线，${fy(yd(cnt[v]*cop*ypst*mult+3))}。`),
+  `<b>针：</b>${needle}。`,'一根钝头毛线缝针，用来藏线头'+(m==='duplicate'?'和绣图案':'')+'。',
+  ...(sp.kind!=='scarf'?['一两个记号扣（用一小段别色线打个圈也可以）。']:[]),
+  ...(sp.kind==='mittens'?['一小段光滑的别色线（"废线"），用来留出大拇指的开口。']:[]),
+  ...(m==='duplicate'?['几小段别色线，用来标记图案的位置。']:[]),
+  ...(m==='intarsia'?['绕线板，或者绕几个小线团，每块颜色一个。']:[])];
+ P('需要准备的材料',`<ul>${mats.map(s=>`<li>${s}</li>`).join('')}</ul><p class="tip">毛线用量是估算的，已经多留了一点。为了保险，每种颜色都买一整团。</p>`,mats.map(s=>'- '+strip(s)).join('\n'));
+ // --- 密度
+ const gl=S.yarn==='custom'?`${S.cst} 针、${S.crow} 行`:`${Y.st} 针、${Y.row} 行`;
+ const gt=`平针（正面织下针、反面织上针${sp.kind==='scarf'?'':'；环形织时每圈都织下针'}）10 厘米（4 英寸）见方内 ${gl}。`;
+ P('密度（请先检查）',`<p>${gt}</p><p class="tip">先织一块大约 13 厘米宽的小样，数一数 10 厘米内有几针。如果针数比上面多，换粗一号的针；如果比上面少，换细一号的针。密度对了，尺寸才会对。</p>`,gt);
+ // --- 术语
+ const ab=[['下针（k）','最基本的针法'],['上针（p）','下针的反面针法'],['针','针目'],['主色（MC）','衣物本身的颜色'],['A、B……','图案里的颜色（见"颜色说明"）'],['正面 / 反面（RS / WS）','衣物的外面 / 里面'],['圈','环形织的一圈'],['滑1针（sl1）','像织上针那样，把1针从左针移到右针，不织'],['左上二并一（k2tog）','2针一起织下针（减1针）'],['右上二并一（ssk）','像织下针那样逐一滑过2针，再把这2针从后面一起织下针（减1针）'],['上针二并一（p2tog）','2针一起织上针（减1针）']];
+ if(sp.kind==='scarf')ab.push([`桂花针 ${sp.b} 针`,`${seedTxt(sp.b)}——每一行都一样`]);
+ else ab.push(['双罗纹','下针2、上针2 交替']);
+ P('术语说明',`<ul>${ab.map(a=>`<li><b>${a[0]}</b>——${a[1]}</li>`).join('')}</ul>`,ab.map(a=>`${a[0]}：${a[1]}`).join('\n'));
+ // --- 加颜色的方法
+ const mn={stranded:sp.kind==='scarf'?'暂时不用的颜色放在背面（反面），松松地带过去。如果一种颜色超过 5 针没用，就把它和正在织的线绞一下，把渡线压住。换颜色前，把右针上的针目稍微摊开，这样织物不会皱。只在图案范围内带线：图案织完后剪断配色线。':'暂时不用的颜色松松地带在织物里面。因为图案只占一圈中的一部分，配色线要带着绕整圈——每隔 5 针就和正在织的线绞一下，这样里面不会有长线圈勾到手指或脚趾。换颜色前把针目摊开。配色部分容易织紧，所以织松一点，或者织图案的那几圈换粗一号的针。',
+  intarsia:'每一块颜色单独绕一个小线团（或绕线板），图案两边的主色也要各用一团。换颜色时，放下旧线，从旧线下面拿起新线继续织——这样两根线绞在一起，不会出现小洞。不要在背面带线。只有 1、2 针的小色点，也可以织完后用仿针绣补上。',
+  duplicate:'先把素色的织物织好。之后用缝针和配色线把针目盖住，把图案绣上去（见"绣上图案"）。编织时，用几小段别色线标出图案的位置。'}[m];
+ P('加颜色的方法',`<p>${mn}</p>`,mn);
+ // --- 颜色说明
+ const keyH=`<ul class="key"><li><i style="background:${S.mc}"></i>主色——${esc(mcName)}（空白格）</li>${dsg.map(v=>{const c=colOf(v);return `<li><i style="background:${c};color:${lum(c)>0.55?'#000':'#fff'}">${SYM[LET.indexOf(lt[v])]}</i>${lt[v]}——${esc(cname(c))}</li>`}).join('')}</ul>`;
+ const keyT='主色 = '+mcName+'（空白格）；'+dsg.map(v=>`${lt[v]}（${SYM[LET.indexOf(lt[v])]}）= ${cname(colOf(v))}`).join('；');
+ // --- 编织步骤
+ const charts=[];let ins=[],insT=[];
+ const addRowList=(heading,lines,word,plainTxt)=>{const gr=groupRows(lines);
+  const lab=l=>l.plainFrom!==undefined?`第 ${l.plainFrom}${l.plainTo>l.plainFrom?'–'+l.plainTo:''} ${word}`:`第 ${l.n} ${word}${l.side?`（${l.side}）`:''}`;
+  ins.push(`<h4>${heading}</h4><ol class="rows" style="list-style:none;padding-left:0">${gr.map(l=>`<li><b>${lab(l)}：</b>${l.plainFrom!==undefined?plainTxt(l.plainFrom,l.plainTo):l.txt}</li>`).join('')}</ol>`);
+  insT.push(heading+'\n'+gr.map(l=>`${lab(l)}：${strip(l.plainFrom!==undefined?plainTxt(l.plainFrom,l.plainTo):l.txt)}`).join('\n'))};
+ const para=(h,t)=>{ins.push(`${h?`<h4>${h}</h4>`:''}<p>${t}</p>`);insT.push((h?h+'\n':'')+strip(t))};
+ let dupNote='';
+ if(sp.kind==='scarf'){
+  const {W,b,B,R}=sp,seed=`桂花针 ${b} 针`,full='下针1，*上针1，下针1；从*重复到行尾';
+  para('起针',`用主色线起 ${W} 针，任何起针方法都可以（长尾起针法就很好）。`);
+  para('下边',`<b>第 1–${B} 行：</b>${full}。这是桂花针，织出来平整、不会卷边。`);
+  para('普通行（围巾主体用）',`<b>正面（单数）行：</b>${seed}，织下针到剩 ${b} 针，${seed}。<br><b>反面（双数）行：</b>${seed}，织上针到剩 ${b} 针，${seed}。`);
+  const lines=[];let marked=false;
+  for(let k=B+1;k<=R-B;k++){const rs=k%2===1,y=k-1,tk=[];
+   for(let s=b+1;s<=W-b;s++){const xw=rs?W-s:s-1;tk.push({v:knitIn?colorAt(xw,y,cps):MCV,n:1})}
+   const rr=runs(tk);let plain=rr.length===1&&rr[0].v===MCV,txt='';
+   if(!plain)txt=`${seed}，${runText(rr,rs?'k':'p',lt)}，${seed}。`;
+   if(!knitIn){for(const c of cps){if(y===c.y&&!marked||(c.rot&&y===c.y+S.h-1)){
+     const ca=c.x+1,cb=c.x+S.w;txt=`织一行普通的${rs?'正面':'反面'}行。然后把正面朝向自己，从<b>左边</b>数起，在这一行的第 ${ca} 针和第 ${cb} 针上各系一小段别色线。${c.rot?'这两针标出第二个图案上方的两个角。':'这两针标出图案下方的两个角。'}`;plain=false;if(!c.rot)marked=true}}}
+   lines.push({n:k,plain,txt,side:rs?'正面':'反面'})}
+  addRowList(`围巾主体（第 ${B+1}–${R-B} 行）`,lines,'行',(a,z)=>`普通行（约 ${Ls((z-a+1)/g.row)}）。`);
+  para('上边',`<b>第 ${R-B+1}–${R} 行：</b>${full}。`);
+  para('收针','用桂花针收掉所有的针（收针时，下针照织下针，上针照织上针）。剪断毛线，从最后一针中穿出拉紧。');
+  if(knitIn){const c=cps[0];charts.push({t:`图解${S.both?' 1（起针端）':''}`,note:`行号和围巾的行数一致。正面行（行号在右边）从右往左看，反面行（行号在左边）从左往右看。从正面看，图案左边和左侧桂花针边之间隔 ${c.x-b} 针。`,g:chart,lab:r=>{const n=c.y+r;return {t:n,side:n%2?'r':'l'}}});
+   if(S.both){const c2=cps[1];charts.push({t:'图解 2（收针端——特意倒过来）',note:'这一个图案是倒着织的，这样围巾那一端垂下来时，图案就是正的。',g:rot(chart),lab:r=>{const n=c2.y+r;return {t:n,side:n%2?'r':'l'}}})}}
+  else dupNote=`把围巾平放，起针边朝下，正面朝上。做了标记的两针就是图案下方的左右两个角：图解最下面一行绣在做了标记的那一行上，位置在两个标记之间。${S.both?'绣第二个图案时，把围巾掉个头，让收针边朝下，在那一端的两个标记之间，用同样的方法绣同一张图解（这时做标记的那一行就是图解最下面的一行）。':''}`;
+ }
+ if(sp.kind==='mittens'){
+  const {N,C,t,T,Hp,top,thR}=sp,h=N/2;
+  para('袖口',`用主色线起 ${N} 针。把针分到几根针上，放一个记号扣表示一圈的开始，连接成环形，注意不要让针扭转。<br><b>第 1–${C} 圈：</b>*下针2，上针2；从*重复到圈尾。在最后一圈织完前 ${h} 针后，再放一个记号扣。<b>每一圈的前 ${h} 针是手背</b>——图案就织在这里；另外 ${h} 针是手心。`);
+  const lines=[];
+  for(let r=1;r<=Hp;r++){const y=C+r-1,tk=[];for(let s=1;s<=h;s++)tk.push({v:knitIn?colorAt(h-s,y,cps):MCV,n:1});
+   const back=runs(tk),thumb=r===T;
+   const palmR=[{v:MCV,n:1},{v:'W',n:t},{v:MCV,n:h-1-t}],palmL=[{v:MCV,n:h-1-t},{v:'W',n:t},{v:MCV,n:1}];
+   let plain=back.length===1&&back[0].v===MCV&&!thumb,txt='';
+   if(thumb){txt=`<br><b>右手：</b>${runText(runs([...tk,...palmR]),'k',lt)}。<br><b>左手：</b>${runText(runs([...tk,...palmL]),'k',lt)}。<br>（这样就留出了大拇指的开口。）`}
+   else if(!plain)txt=runText(runs([...tk,{v:MCV,n:h}]),'k',lt)+'。';
+   if(!knitIn&&y===S.place.y){const a=h-(S.place.x+S.w)+1,bb=h-S.place.x;txt=(thumb?txt+'<br>这一圈还要：':'织下针。边织边')+`在开始记号后的第 ${a} 针和第 ${bb} 针上各系一小段别色线，标出图案下方的两个角。`;plain=false}
+   lines.push({n:r,plain,txt})}
+  addRowList(`手掌部分（第 1–${Hp} 圈）`,lines,'圈',(a,z)=>`所有针都用主色织下针（约 ${Ls((z-a+1)/g.row)}）。`);
+  let nAlt=0;const dec=top.filter(q=>q[0]==='d');for(let i=0;i<top.length;i++){if(top[i][0]==='d'&&top[i+1]&&top[i+1][0]==='p')nAlt++}
+  const nEvery=dec.length-nAlt;
+  para('手套顶部',`<b>减针圈：</b>*下针1，右上二并一，织下针到下一个记号扣前剩 3 针，左上二并一，下针1；从*再重复一次（共减 4 针）。<br>${nAlt?`织 1 圈减针圈，再织 1 圈不减针的下针。这样共做 ${nAlt} 次（剩 ${N-nAlt*4} 针）。<br>`:''}${nEvery?`接下来每一圈都织减针圈，共 ${nEvery} 圈（剩 8 针）。`:''}<br>剪断毛线，留约 20 厘米（8 英寸）的线尾。把线尾穿进缝针，穿过剩下的 8 针，拉紧，在里面固定好。`);
+  para('大拇指',`小心地拆掉废线，把废线下方的 ${t} 针穿到一根针上，上方的 ${t} 针穿到另一根针上。用主色线，从右边的角开始：织下方的 ${t} 针，在角落的空隙挑起并织 1 针，再织上方的 ${t} 针，在另一个角落挑起并织 1 针（共 ${2*t+2} 针）。连成环形。<br>每圈都织下针，共 ${thR} 圈（约 ${L(thR/g.row)}），或者织到大拇指指甲的中间。<br><b>下一圈：</b>*左上二并一；从*重复到圈尾（剩 ${t+1} 针）。<br><b>下一圈：</b>全部织下针。<br><b>下一圈：</b>*左上二并一；从*重复到圈尾${(t+1)%2?'，最后下针1':''}（剩 ${Math.ceil((t+1)/2)} 针）。<br>剪断毛线，穿过剩下的针，拉紧固定。用线尾把角落的小洞缝好。`);
+  para('第二只手套','用同样的方法织第二只手套，但在留大拇指开口的那一圈，按照<b>左手</b>的说明来织。两只手套的手背上都有图案。');
+  if(knitIn)charts.push({t:'图解（手背）',note:`圈数和手掌部分的圈数一致。每一圈都从右往左看。每一圈${after(h-(S.place.x+S.w))}织图解。`,g:chart,lab:r=>({t:S.place.y-C+r,side:'r'})});
+  else dupNote='拿着手套，袖口朝下，手背朝向自己。做了标记的两针是图案下方的两个角：图解最下面一行绣在做了标记的那一圈上，位置在两个标记之间。';
+ }
+ if(sp.kind==='socks'){
+  const {N,C,L:Lr,fl}=sp,h=N/2,H=h;
+  para('袜口',`用主色线松松地起 ${N} 针。把针分到几根针上，放一个记号扣表示一圈的开始，连接成环形，注意不要扭转。<br><b>第 1–${C} 圈：</b>*下针2，上针2；从*重复到圈尾。<br>每一圈的前 ${h} 针是袜筒的<b>正面</b>（之后会变成脚背），图案织在这里。后 ${h} 针是袜筒的背面。`);
+  const lines=[];let mk1=false;
+  for(let k=1;k<=Lr;k++){const y=Lr-k,tk=[];for(let s=1;s<=h;s++)tk.push({v:knitIn?colorAt(s-1,y,cps):MCV,n:1});
+   const rr=runs([...tk,{v:MCV,n:h}]);let plain=rr.length===1,txt=plain?'':runText(rr,'k',lt)+'。';
+   if(!knitIn&&!mk1&&y===S.place.y+S.h-1){const a=S.place.x+1,bb=S.place.x+S.w;txt=`织下针。边织边在开始记号后的第 ${a} 针和第 ${bb} 针上各系一小段别色线，标出图案上方的两个角。`;plain=false;mk1=true}
+   lines.push({n:k,plain,txt})}
+  addRowList(`袜筒（第 1–${Lr} 圈）`,lines,'圈',(a,z)=>`所有针都用主色织下针（约 ${Ls((z-a+1)/g.row)}）。`);
+  let lc=H/2-5,rc=H/2-5,M=8,side=0,turnRows=2;while(lc>0||rc>0){if(side===0){if(rc>=2){rc-=2;M++}else if(rc===1)rc=0}else{if(lc>=2){lc-=2;M++}else if(lc===1)lc=0}side^=1;turnRows++}
+  const P2=H/2,tot0=M+2*(P2+1)+h,D=(tot0-N)/2;
+  para('袜跟片',`先织前 ${h} 针（正面）。把它们留在针上，等袜跟织完再用。接下来只在另外 ${H} 针上往返片织：<br><b>第 1 行（正面）：</b>*滑1针，下针1；从*重复到行尾。<br><b>第 2 行（反面）：</b>滑1针，织上针到行尾。<br>这 2 行再重复 ${H/2-1} 次（共 ${H} 行，约 ${L(H/g.row)}）。`);
+  para('转跟',`<b>第 1 行（正面）：</b>滑1针，下针${H/2+1}，右上二并一，下针1，翻面（剩下的针先不织）。<br><b>第 2 行（反面）：</b>滑1针，上针5，上针二并一，上针1，翻面。<br><b>第 3 行：</b>滑1针，织下针到空隙前剩 1 针，右上二并一（把空隙合上），下针1，翻面。<br><b>第 4 行：</b>滑1针，织上针到空隙前剩 1 针，上针二并一，上针1，翻面。<br>重复第 3、4 行，直到袜跟的针全部织过（共 ${turnRows} 行）。最后两行如果减针后已经没有针了，就省略最后的"下针1"或"上针1"。现在袜跟上有 ${M} 针。`);
+  para('袜跟侧片',`<b>准备：</b>织完袜跟的 ${M} 针。沿袜跟片的一侧挑起并织 ${P2} 针（每个滑针边各挑 1 针），再在角落的空隙挑起并织 1 针。放一个记号扣。织完正面的 ${h} 针。再放一个记号扣。在另一个角落的空隙挑起并织 1 针，再沿袜跟片的另一侧挑起并织 ${P2} 针。再织袜跟的 ${Math.floor(M/2)} 针——这里是新的一圈的开始，在脚底正中间（共 ${tot0} 针）。<br><b>第 1 圈：</b>织下针到第一个记号扣前剩 3 针，左上二并一，下针1；织完正面的针；下针1，右上二并一，织下针到圈尾。<br><b>第 2 圈：</b>全部织下针。<br>这 2 圈再重复 ${D-1} 次（共 ${D*2} 圈，剩 ${N} 针）。`);
+  const F=N>=48?16:N>=32?12:8;let s=N,nA=0,nE=0;while(s>Math.max(F,h)){s-=4;nA++}while(s>F){s-=4;nE++}
+  const toeLen=(nA*2+nE)/g.row;
+  para('脚掌',`每圈都织下针，直到从脚后跟量起长度为 ${L(fl-toeLen)}——比整个脚长短约 ${L(toeLen)}。如果可以，试穿一下：应该刚好到小脚趾根部。`);
+  para('袜头',`<b>减针圈：</b>织下针到第一个记号扣前剩 3 针，左上二并一，下针1；下针1，右上二并一，织下针到第二个记号扣前剩 3 针，左上二并一，下针1；下针1，右上二并一，织下针到圈尾（共减 4 针）。<br>${nA?`织 1 圈减针圈，再织 1 圈下针。这样共做 ${nA} 次（剩 ${N-nA*4} 针）。<br>`:''}${nE?`接下来每一圈都织减针圈，共 ${nE} 圈（剩 ${F} 针）。<br>`:''}织下针到第一个记号扣。把脚背的 ${F/2} 针放在一根针上，脚底的 ${F/2} 针放在另一根针上，用无缝缝合法（Kitchener 缝合）把它们缝在一起。也可以把袜子翻到反面，用三针收针法收针。`);
+  para('第二只袜子','用同样的方法织第二只袜子。');
+  if(knitIn)charts.push({t:'图解（袜筒正面）——特意倒过来',note:`袜子是从上往下织的，所以这张图解是倒过来的。从图解最下面一行往上织，每一圈都从右往左看，穿上时图案就是正的。圈数和袜筒的圈数一致。每一圈${after(S.place.x)}织图解。`,g:rot(chart),lab:r=>({t:Lr-(S.place.y+S.h)+r,side:'r'})});
+  else dupNote='拿着袜子，袜口朝上，袜筒正面朝向自己（和穿着时一样，图案是正的）。做了标记的两针是图案上方的两个角：图解<b>最上面</b>一行绣在做了标记的那一圈上，位置在两个标记之间。';
+ }
+ if(!knitIn)charts.push({t:'图解',note:'每一格代表要绣盖住的一针。图解是正着画的，就是穿戴时图案的样子。',g:chart,lab:r=>({t:r,side:'r'})});
+ P('颜色说明',keyH,keyT);
+ const chH=charts.map(c=>{const cv=chartCanvas(c.g,S.w,S.h,lt,c.lab);c.url=cv.toDataURL('image/png');c.cv=cv;return `<h4>${esc(c.t)}</h4><p>${c.note}</p><div class="chart"><img alt="${esc(c.t)}" src="${c.url}"></div>`}).join('');
+ if(knitIn){P('图解',chH,charts.map(c=>c.t+'：'+strip(c.note)).join('\n'));P('编织步骤',ins.join('')+'<p class="tip">有颜色的行（圈）都逐针写出来了，看图解或看文字都可以。</p>',insT.join('\n\n'))}
+ else{P('编织步骤',ins.join(''),insT.join('\n\n'));
+  const dup=`<p>${dupNote}</p><p>把配色线穿进缝针。从反面开始：在要盖住的那个"V"字底部把针穿出来。把针从右往左穿过上面那一针"V"字的两条腿下面，再从刚才穿出的位置穿回去。这样就盖住了一针。线的松紧要和编织物一样，不要拉太紧。照着图解一行一行地绣。</p>`;
+  P('绣上图案（仿针绣）',dup+chH,strip(dupNote)+'\n把配色线穿进缝针，在"V"字底部穿出，从右往左穿过上面一针的两条腿下面，再从穿出的位置穿回去。照着图解一格一格地绣。')}
+ P('收尾',`<p>把所有线头在反面藏好。${sp.kind==='scarf'?'把围巾轻轻打湿或用蒸汽熨一下，平放晾干，用手把形状整理好——这样针目会更均匀，围巾也更平整。':'轻轻手洗，平放晾干。'}</p>`,'把所有线头藏好。轻轻手洗，平放晾干。');
+ return {title,B,charts};
+}
+const ord=n=>{const s=n%100;return s>10&&s<14?'th':['th','st','nd','rd'][n%10]||'th'};
+let lastPat=null;
+function renderPattern(){
+ autoH();makeChart();const sp=spec();if(!S.place)defaultPlace(sp);
+ const ms=methods(sp);if(!S.method||!ms.list.some(q=>q[0]===S.method))S.method=ms.rec;
+ $('#methods').innerHTML=ms.list.map(([k,t,d])=>`<button class="opt" data-m="${k}" aria-pressed="${S.method===k}"><b>${t}${k===ms.rec?'<span class="badge">推荐</span>':''}</b>${d}</button>`).join('');
+ const p=buildPattern();lastPat=p;
+ $('#pattern').innerHTML=`<h2 style="font-size:2rem">${p.title}</h2>`+p.B.map(b=>`<h3>${b.h}</h3>${b.html.startsWith('<')?b.html:`<p>${b.html}</p>`}`).join('');
+ $('#saveMsg').textContent='';save();
+}
+$('#methods').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){S.method=b.dataset.m;renderPattern()}});
+function patText(p){return p.title+'\n\n'+p.B.map(b=>b.h.toUpperCase()+'\n'+b.txt).join('\n\n')}
+function patHTML(p){const body=$('#pattern').innerHTML;
+ return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>${p.title}</title><style>body{font:18px/1.7 "PingFang SC","Microsoft YaHei","Noto Sans SC",Arial,sans-serif;color:#111;max-width:860px;margin:30px auto;padding:0 20px}h2{font-size:30px}h3{font-size:24px;border-bottom:3px solid #ccc;padding-bottom:4px;margin-top:1.4em;break-after:avoid}h4{font-size:20px;break-after:avoid}.chart img{max-width:100%;border:1px solid #ccc}.chart{break-inside:avoid}.tip{background:#f3f0ea;border-left:6px solid #f2b134;padding:8px 12px}.key{display:flex;flex-wrap:wrap;gap:10px 22px;list-style:none;padding:0}.key li{display:flex;align-items:center;gap:10px}.key i{width:32px;height:32px;border:2px solid #888;display:grid;place-items:center;font-style:normal;-webkit-print-color-adjust:exact;print-color-adjust:exact}.rows{list-style:none;padding:0}.rows li{margin:.4em 0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.pbtn{font-size:20px;padding:12px 24px;margin:10px 0;cursor:pointer}@media print{.pbtn{display:none}}</style></head><body><button class="pbtn" onclick="print()">打印图解</button>${body}</body></html>`}
+let dlP=null,dlNs;
+function dlReady(){if(!dlP)dlP=(async()=>{try{dlNs=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){dlNs=null}return dlNs})();return dlP}
+const ERRS={declined:'没有保存——您选择了不保存。如果改变主意，再点一次按钮就可以。',rate_limited:'已经有一个保存在等您确认。请找到要求确认的对话框，然后再试一次。',host_unavailable:'这个应用无法保存文件。请在电脑的网页浏览器中打开这个页面来保存图解。',too_large:'文件太大，这里无法保存。'};
+async function saveFile(name,data,okMsg){const m=$('#saveMsg');
+ if(!(window.claude&&window.claude.use)){try{const bl=data instanceof Blob?data:new Blob([data],{type:name.endsWith('.png')?'image/png':'text/html;charset=utf-8'}),u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);m.textContent=okMsg}catch(e){m.textContent='抱歉，文件没能保存。请试试"复制图解文字"。'}return}
+ let d=dlNs;
+ if(d===undefined){m.textContent='正在准备保存……（第一次可能要等几秒）';
+  d=await Promise.race([dlReady(),new Promise(r=>setTimeout(()=>r('slow'),15000))])}
+ if(d==='slow'){m.textContent='准备保存的时间太长了。请刷新页面再试一次，或者使用"复制图解文字"。';return}
+ if(!d){m.textContent='这里不能保存文件。请刷新页面再试。如果还是不行，请使用"复制图解文字"，把图解粘贴到邮件或文档里。';return}
+ m.textContent='正在保存……如果出现确认对话框，请选择保存。';
+ try{await d.save({filename:name,data});m.textContent=okMsg}
+ catch(e){const c=e&&e.code;m.textContent=ERRS[c]||`抱歉，文件没能保存（原因：${c||'未知'}）。请试试"复制图解文字"。`}}
+$('#savePat').addEventListener('click',()=>saveFile(`${lastPat.title}-编织图解.html`,patHTML(lastPat),'保存好了！请到"下载"文件夹里找到这个文件，打开后点最上面的"打印图解"。'));
+$('#saveChart').addEventListener('click',()=>{const c=lastPat.charts[0].cv,u=c.toDataURL('image/png'),bin=atob(u.split(',')[1]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);saveFile(`${lastPat.title}-图解.png`,a,'图解图片保存好了，请到"下载"文件夹里查看。')});
+$('#copyPat').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(patText(lastPat));$('#saveMsg').textContent='已复制！可以把图解粘贴到邮件或文档里。'}catch(e){$('#saveMsg').textContent='这里无法复制。您可以用鼠标选中下面的图解文字再复制。'}});
+$('#startOver').addEventListener('click',()=>{const u=S.units,sc=S.scale;S=JSON.parse(JSON.stringify(DEF));S.units=u;S.scale=sc;src=null;labels=null;srcURL='';$('#photoPrev').innerHTML='';try{localStorage.removeItem('knitPicImg')}catch(e){}save();go(0)});
+
+/* ---------- start ---------- */
+addEventListener('resize',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(renderStep)});
+function boot(){applyScale();setUnits(S.units);go(0)}
+let saved=null,img=null;try{saved=JSON.parse(localStorage.getItem('knitPicS')||'null');img=localStorage.getItem('knitPicImg')}catch(e){}
+boot();
+if(window.claude&&window.claude.use)setTimeout(dlReady,0);else{$('#printPat').hidden=false;$('#printPat').addEventListener('click',()=>window.print())}
+if(saved&&img&&saved.crop){$('#resume').hidden=false;
+ $('#resYes').addEventListener('click',()=>{const im=new Image();im.onload=()=>{const c=mk(im.naturalWidth,im.naturalHeight);c.getContext('2d').drawImage(im,0,0);setSource(c);S=Object.assign(JSON.parse(JSON.stringify(DEF)),saved);
+  if(S.pal.length)computeLabels();$('#resume').hidden=true;$('#photoPrev').innerHTML=`<img alt="您的图片" src="${img}">`;applyScale();setUnits(S.units);go(Math.min(S.step,S.maxStep))};im.src=img});
+ $('#resNo').addEventListener('click',()=>{$('#resume').hidden=true;try{localStorage.removeItem('knitPicS');localStorage.removeItem('knitPicImg')}catch(e){}})}
+}
+</script>
+</body>
+</html>
