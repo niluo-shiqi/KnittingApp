@@ -246,6 +246,44 @@ input[type=range]{width:100%;height:44px;accent-color:var(--plum)}
 </main>
 <footer class="nav"><div class="fin"><button class="btn big" id="back">◀ 上一步</button><span class="note" id="navNote" role="status"></span><button class="btn pri big" id="next">下一步 ▶</button></div></footer>
 
+<style>
+@media(max-width:600px){
+ header{padding:10px 14px}
+ header h1{font-size:1.4rem}
+ .hin{gap:8px}
+ .hctl button{min-height:44px;padding:4px 10px;font-size:.9rem}
+ nav.steps ol{padding:8px 10px;gap:4px}
+ nav.steps li{flex:0 0 auto}
+ nav.steps button{padding:6px;min-height:44px}
+ nav.steps button:not(.cur) span{display:none}
+ nav.steps button b{margin-right:0}
+ nav.steps button.cur b{margin-right:6px}
+ main{padding:16px 14px 130px}
+ h2{font-size:1.45rem}
+ .lead{font-size:1.05rem}
+ .drop{padding:28px 14px}
+ .panel{padding:14px;border-radius:14px}
+ .cvbox{padding:8px}
+ footer.nav{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+ .fin{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+ .fin .note{grid-column:1/-1;grid-row:1;font-size:.9rem}
+ .fin .note:empty{display:none}
+ .fin .btn.big{font-size:1.05rem;min-height:54px;padding:8px 14px}
+ .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .card{padding:10px 4px;font-size:1rem;border-radius:14px}
+ .card svg{width:56px;height:56px}
+ .card small{font-size:.75rem}
+ .opt{padding:8px 12px}
+ .prevs{gap:8px}
+ #s6>.row .btn{flex:1 1 100%}
+ .pat h2{font-size:1.6rem}
+ .pat h3{font-size:1.25rem}
+ .pat .chart{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .pat .chart img{max-width:none;width:740px}
+ .pat .chart::before{content:'← 左右滑动查看完整图解 →';display:block;text-align:center;font-size:.85rem;color:#555;margin-bottom:6px;position:sticky;left:0}
+ .key{gap:8px 16px}
+}
+</style>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -450,7 +488,7 @@ function drawSt(cv,get,W,H,maxW,maxH,opt={}){
 const STEPS=['图片','选区','颜色','大小','织物','摆放','图解'];
 function canGo(n){if(n>=1&&!src)return false;if(n>=5&&!S.project)return false;return n<=S.maxStep}
 function renderNav(){
- $('#stepbar').innerHTML=STEPS.map((t,i)=>`<li><button data-s="${i}" class="${i===S.step?'cur':i<S.step||canGo(i)?'done':''}" ${i!==S.step&&!canGo(i)?'disabled':''} ${i===S.step?'aria-current="step"':''}><b>${i+1}</b>${t}</button></li>`).join('');
+ $('#stepbar').innerHTML=STEPS.map((t,i)=>`<li><button data-s="${i}" class="${i===S.step?'cur':i<S.step||canGo(i)?'done':''}" ${i!==S.step&&!canGo(i)?'disabled':''} ${i===S.step?'aria-current="step"':''}><b>${i+1}</b><span>${t}</span></button></li>`).join('');
  $('#back').style.visibility=S.step?'visible':'hidden';
  const nx=$('#next');nx.hidden=S.step===6;
  nx.textContent=['下一步：选择部分 ▶','下一步：颜色 ▶','下一步：大小 ▶','下一步：选择织物 ▶','下一步：摆放图案 ▶','下一步：生成图解 ▶'][S.step]||'';
@@ -459,6 +497,7 @@ function renderNav(){
  if(S.step===4&&!S.project){ok=false;note='请选择围巾、手套或袜子'}
  if(S.step===5){const f=fits();if(!f.ok){ok=false;note='图案太大，放不下'}}
  nx.disabled=!ok;$('#navNote').textContent=note;
+ const cur=$('#stepbar .cur');if(cur){const ol=$('#stepbar');ol.scrollLeft=Math.max(0,cur.parentElement.offsetLeft-ol.clientWidth/2+cur.offsetWidth/2)}
 }
 function ensureAnalysis(){
  const key=JSON.stringify(S.crop);
@@ -496,7 +535,7 @@ drop.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
 /* ---------- step 1: area ---------- */
 let aS=1,drag=null;
 function drawArea(){
- if(!src)return;const cv=$('#areaCv'),bw=cv.parentElement.clientWidth-24,mh=Math.min(innerHeight*0.62,640);
+ if(!src)return;const cv=$('#areaCv'),bw=cv.parentElement.clientWidth-24,mh=Math.min(innerHeight*(innerWidth<600?0.55:0.62),640);
  aS=Math.min(bw/src.width,mh/src.height);cv.width=Math.round(src.width*aS);cv.height=Math.round(src.height*aS);
  const x=cv.getContext('2d'),c=S.crop;x.drawImage(src,0,0,cv.width,cv.height);
  x.fillStyle='rgba(20,10,20,.55)';const X=c.x*aS,Y=c.y*aS,Wd=c.w*aS,Ht=c.h*aS;
@@ -564,7 +603,7 @@ function renderSize(){
  $('#wNum').textContent=S.w;$('#wRange').value=S.w;$('#hNum').textContent=S.h;$('#lock').checked=S.lock;
  $('#hMinus').disabled=$('#hPlus').disabled=S.lock;
  const g=gauge();$('#sizeLine').textContent=`织好的图案大约宽 ${Ls(S.w/g.st)}、高 ${Ls(S.h/g.row)}（${S.w} 针 × ${S.h} 行）。`;
- const cv=$('#edCv');edG=drawSt(cv,(i,j)=>chart[j*S.w+i],S.w,S.h,cv.parentElement.clientWidth-24,Math.min(innerHeight*0.62,620),{grid:true});
+ const cv=$('#edCv');edG=drawSt(cv,(i,j)=>chart[j*S.w+i],S.w,S.h,cv.parentElement.clientWidth-(innerWidth<600?16:24),Math.min(innerHeight*(innerWidth<600?0.5:0.62),620),{grid:true});
  const lt=letters(),opts=[MCV,...S.pal.map((p,i)=>i).filter(i=>!S.pal[i].bg)];
  if(!opts.includes(S.brush))S.brush=MCV;
  $('#brushes').innerHTML=opts.map(v=>`<button class="tool" data-b="${v}" aria-pressed="${S.brush===v}"><i style="background:${colOf(v)}"></i>${v===MCV?'主色（擦除）':'颜色 '+(lt[v]||'')}</button>`).join('');
@@ -664,7 +703,7 @@ function renderPlace(){
  if(sp.kind==='mittens')lx=Math.round(sp.t+3);
  if(sp.kind==='socks'){rx=Math.max(0,Math.round(sp.fl*g.st-cols*0.55));bot=Math.round(cols*0.6/g.st*g.row)}
  const thumb=$('#thumbCv');thumb.hidden=sp.kind!=='scarf';
- const avW=cv.parentElement.clientWidth-24-(sp.kind==='scarf'?90:0),avH=Math.min(innerHeight*0.66,640);
+ const avW=cv.parentElement.clientWidth-24-(sp.kind==='scarf'?90:0),avH=Math.min(innerHeight*(innerWidth<600?0.52:0.66),640);
  const cw=Math.min(avW/(cols+lx+rx),avH/((rows+bot)*r)),ch=cw*r,ox=lx*cw;
  const dpr=Math.min(2,devicePixelRatio||1),Wp=(cols+lx+rx)*cw,Hp=(rows+bot)*ch;
  cv.width=Math.round(Wp*dpr);cv.height=Math.round(Hp*dpr);cv.style.width=Math.round(Wp)+'px';cv.style.height=Math.round(Hp)+'px';
@@ -705,7 +744,7 @@ function renderPlace(){
  $('#placeLead').textContent=sp.kind==='scarf'?'把图案拖到围巾上您想要的位置，或者用箭头按钮移动。虚线框表示图案可以放的范围。':'把图案拖到您想要的位置，或者用箭头按钮移动。虚线框表示图案可以放的范围。';
  renderNav();save();
 }
-function drawThumb(sp,cps){const cv=$('#thumbCv'),g=gauge(),r=g.st/g.row,H=Math.min(innerHeight*0.66,640)-10,ch=H/sp.R,cw=ch/r,dpr=Math.min(2,devicePixelRatio||1);
+function drawThumb(sp,cps){const cv=$('#thumbCv'),g=gauge(),r=g.st/g.row,H=Math.min(innerHeight*(innerWidth<600?0.52:0.66),640)-10,ch=H/sp.R,cw=ch/r,dpr=Math.min(2,devicePixelRatio||1);
  cv.width=Math.round(sp.W*cw*dpr);cv.height=Math.round(H*dpr);cv.style.width=Math.round(sp.W*cw)+'px';cv.style.height=Math.round(H)+'px';
  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle=S.mc;x.fillRect(0,0,sp.W*cw,H);
  for(const c of cps)for(let ly=0;ly<S.h;ly++)for(let lx=0;lx<S.w;lx++){const v=colorAt(c.x+lx,c.y+ly,[c]);if(v!==MCV){x.fillStyle=colOf(v);x.fillRect((c.x+lx)*cw,(sp.R-1-c.y-ly)*ch,cw+0.4,ch+0.4)}}
